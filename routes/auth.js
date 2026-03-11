@@ -48,7 +48,8 @@ router.post('/register', async (req, res) => {
       user: { id: result.insertId, username, full_name: full_name||username, role: 'user' }
     });
   } catch (err) {
-    res.status(500).json({ error: 'Kayıt sırasında hata oluştu.' });
+    console.error('REGISTER HATA:', err.message, err.code);
+    res.status(500).json({ error: 'Kayıt sırasında hata oluştu.', detail: err.message });
   }
 });
 
