@@ -123,6 +123,9 @@ async function initDB() {
     await db.query(`INSERT IGNORE INTO users (name, email, password, role) VALUES (?, ?, ?, 'admin')`,
       ['Batuhan', 'batuhan@batuhanriza.com', hash]);
     console.log('✅ Veritabanı tabloları hazır');
+    // Eksik sütunları ekle
+    await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(50) UNIQUE`).catch(()=>{});
+    await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name VARCHAR(100)`).catch(()=>{});
   } catch(e) {
     console.error('❌ DB init hatası:', e.message);
   }
