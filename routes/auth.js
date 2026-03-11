@@ -32,8 +32,8 @@ router.post('/register', async (req, res) => {
 
     const hashed = await bcrypt.hash(password, 12);
     const [result] = await db.query(
-      'INSERT INTO users (username, email, password, full_name) VALUES (?,?,?,?)',
-      [username, email, hashed, full_name || username]
+      'INSERT INTO users (username, name, email, password) VALUES (?,?,?,?)',
+      [username, full_name || username, email, hashed]
     );
 
     sendNewUserAlert({ username, email }).catch(() => {});
@@ -59,7 +59,7 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ error: 'Email ve şifre zorunlu.' });
   try {
     const [users] = await db.query(
-      'SELECT * FROM users WHERE email = ? AND is_active = 1', [email]
+      'SELECT * FROM users WHERE email = ?', [email]
     );
     const dummyHash = '$2a$12$dummyhashtopreventtimingattacksxxxxx';
     const valid = users.length > 0
