@@ -1,0 +1,111 @@
+const router = require('express').Router();
+const db = require('../config/db');
+const { authMiddleware, adminOnly } = require('../middleware/auth');
+
+// ═══════════════════════════════════════
+//  ÜLKELER
+// ═══════════════════════════════════════
+
+// Tüm ülkeleri getir (şehir sayısıyla birlikte)
+router.get('/countries', async (req, res) => {
+  const [rows] = await db.query(`
+    SELECT c.*, COUNT(ci.id) AS city_count
+    FROM countries c
+    LEFT JOIN cities ci ON ci.country_id = c.id AND ci.is_active = 1
+    WHERE c.is_active = 1
+    GROUP BY c.id
+    ORDER BY c.sort_order, c.name
+  `);
+  res.json(rows);
+});
+
+// Tek ülke + şehirleri
+router.get('/countries/:slug', async (req, res) => {
+  const [countries] = await db.query(
+    'SELECT * FROM countries WHERE slug = ? AND is_active = 1', [req.params.slug]
+  );
+  if (!countries.length) return res.status(404).json({ error: 'Ülke bulunamadı.' });
+
+  const country = countries[0];
+  const [cities] = await db.query(
+    'SELECT * FROM cities WHERE country_id = ? AND is_active = 1 ORDER BY sort_order, name',
+    [country.id]
+  );
+
+  // Ziyaret sayısını artır
+  await db.query('UPDATE countries SET visit_count = visit_count + 1 WHERE id = ?', [country.id]);
+
+  res.json({ ...country, cities });
+});
+
+// Ülke ekle (sadece admin)
+router.post('/countries', authMiddleware, adminOnly, async (req, res) => {
+  const { name, slug, flag_emoji, description, continent, currency, language, best_season } = req.body;
+  const [result] = await db.query(
+    `INSERT INTO countries (name, slug, flag_emoji, description, continent, currency, language, best_season, created_by)
+     VALUES (?,?,?,?,?,?,?,?,?)`,
+    [name, slug, flag_emoji, description, continent, currency, language, best_season, req.user.id]
+  );
+  res.status(201).json({ id: result.insertId, message: 'Ülke eklendi.' });
+});
+
+// ═══════════════════════════════════════
+//  ŞEHİRLER
+// ═══════════════════════════════════════
+
+// Tek şehir detayı (ipuçları + sırlar + yazılar dahil)
+router.get('/cities/:slug', async (req, res) => {
+  const [cities] = await db.query(
+    `SELECT ci.*, co.name AS country_name, co.slug AS country_slug, co.flag_emoji
+     FROM cities ci
+     JOIN countries co ON co.id = ci.country_id
+     WHERE ci.slug = ? AND ci.is_active = 1`,
+    [req.params.slug]
+  );
+  if (!cities.length) return res.status(404).json({ error: 'Şehir bulunamadı.' });
+
+  const city = cities[0];
+
+  // İpuçları
+  const [tips] = await db.query(
+    `SELECT t.*, u.username, u.avatar_url FROM tips t
+     JOIN users u ON u.id = t.author_id
+     WHERE t.city_id = ? AND t.status = 'approved'
+     ORDER BY t.upvote_count DESC`,
+    [city.id]
+  );
+
+  // Gizli noktalar
+  const [secrets] = await db.query(
+    `SELECT s.*, u.username FROM secrets s
+     JOIN users u ON u.id = s.author_id
+     WHERE s.city_id = ? AND s.status = 'approved'
+     ORDER BY s.upvote_count DESC`,
+    [city.id]
+  );
+
+  // Blog yazıları
+  const [posts] = await db.query(
+    `SELECT p.id, p.title, p.slug, p.excerpt, p.cover_image, p.published_at,
+            u.username, u.full_name
+     FROM posts p JOIN users u ON u.id = p.author_id
+     WHERE p.city_id = ? AND p.status = 'published'
+     ORDER BY p.published_at DESC LIMIT 5`,
+    [city.id]
+  );
+
+  res.json({ ...city, tips, secrets, posts });
+});
+
+// Şehir ekle (admin)
+router.post('/cities', authMiddleware, adminOnly, async (req, res) => {
+  const { country_id, name, slug, description, recommended_days, daily_budget, best_season } = req.body;
+  const [result] = await db.query(
+    `INSERT INTO cities (country_id, name, slug, description, recommended_days, daily_budget, best_season, created_by)
+     VALUES (?,?,?,?,?,?,?,?)`,
+    [country_id, name, slug, description, recommended_days, daily_budget, best_season, req.user.id]
+  );
+  res.status(201).json({ id: result.insertId, message: 'Şehir eklendi.' });
+});
+
+module.exports = router;
