@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 const path    = require('path');
 
 const app = express();
+app.set('trust proxy', 1);
 
 // ─── CORS ────────────────────────────────────
 app.use(cors({
