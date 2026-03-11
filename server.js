@@ -1,29 +1,22 @@
 require('dotenv').config();
 const express = require('express');
-const cors    = require('express').Router;
-const rateLimit = require('express-rate-limit');
+const cors    = require('cors');
 const path    = require('path');
 
 const app = express();
+app.set('trust proxy', 1);
 
-// ─── CORS — Hem TR hem yurt dışından erişim ────
-app.use((req, res, next) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.sendStatus(200);
-  next();
-});
+// ─── CORS ────────────────────────────────────
+app.use(cors({
+  origin: '*',
+  methods: ['GET','POST','PUT','DELETE','OPTIONS'],
+  allowedHeaders: ['Content-Type','Authorization'],
+  optionsSuccessStatus: 200
+}));
+app.options('*', cors());
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// ─── RATE LIMIT — Spam/saldırı koruması ────────
-app.use('/api/auth', rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 dakika
-  max: 20,
-  message: { error: 'Çok fazla istek, 15 dakika sonra tekrar dene.' }
-}));
 
 // ─── STATİK DOSYALAR (HTML, CSS, görseller) ────
 app.use(express.static(path.join(__dirname, 'public')));
@@ -51,7 +44,8 @@ async function initDB() {
   const queries = [
     `CREATE TABLE IF NOT EXISTS users (
       id INT AUTO_INCREMENT PRIMARY KEY,
-      name VARCHAR(100) NOT NULL,
+      name VARCHAR(100),
+      username VARCHAR(50) UNIQUE,
       email VARCHAR(150) UNIQUE NOT NULL,
       password VARCHAR(255) NOT NULL,
       role ENUM('admin','user') DEFAULT 'user',
