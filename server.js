@@ -124,8 +124,8 @@ async function initDB() {
       ['Batuhan', 'batuhan@batuhanriza.com', hash]);
     console.log('✅ Veritabanı tabloları hazır');
     // Eksik sütunları ekle
-    await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(50) UNIQUE`).catch(()=>{});
-    await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name VARCHAR(100)`).catch(()=>{});
+    try { await db.query(`ALTER TABLE users ADD COLUMN username VARCHAR(50) UNIQUE`); } catch(e) {}
+    try { await db.query(`ALTER TABLE users ADD COLUMN full_name VARCHAR(100)`); } catch(e) {}
   } catch(e) {
     console.error('❌ DB init hatası:', e.message);
   }
