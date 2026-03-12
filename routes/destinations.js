@@ -40,11 +40,10 @@ router.get('/countries/:slug', async (req, res) => {
 
 // Ülke ekle (sadece admin)
 router.post('/countries', authMiddleware, adminOnly, async (req, res) => {
-  const { name, slug, flag_emoji, description, continent, currency, language, best_season } = req.body;
+   const { name, slug, description } = req.body;
   const [result] = await db.query(
-    `INSERT INTO countries (name, slug, flag_emoji, description, continent, currency, language, best_season, created_by)
-     VALUES (?,?,?,?,?,?,?,?,?)`,
-    [name, slug, flag_emoji, description, continent, currency, language, best_season, req.user.id]
+    `INSERT INTO countries (name, slug, description) VALUES (?,?,?)`,
+    [name, slug, description || '']
   );
   res.status(201).json({ id: result.insertId, message: 'Ülke eklendi.' });
 });
