@@ -22,7 +22,7 @@ router.get('/countries', async (req, res) => {
 // Tek ülke + şehirleri
 router.get('/countries/:slug', async (req, res) => {
   const [countries] = await db.query(
-    'SELECT * FROM countries WHERE slug = ? AND is_active = 1', [req.params.slug]
+    'SELECT * FROM countries WHERE slug = ? ', [req.params.slug]
   );
   if (!countries.length) return res.status(404).json({ error: 'Ülke bulunamadı.' });
 
