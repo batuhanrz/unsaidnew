@@ -45,8 +45,10 @@ const upload = multer({
 // Genel resim yükleme endpoint'i
 app.post('/api/upload', upload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Dosya bulunamadı.' });
-  const url = `${process.env.SITE_URL}/uploads/${req.file.filename}`;
-  res.json({ url });
+  // SITE_URL yoksa Railway URL'ini otomatik oluştur
+  const base = process.env.SITE_URL || `${req.protocol}://${req.get('host')}`;
+  const url  = `${base}/uploads/${req.file.filename}`;
+  res.json({ url, filename: req.file.filename });
 });
 
 // ─── STATİK DOSYALAR (HTML, CSS, görseller) ────
