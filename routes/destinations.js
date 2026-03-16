@@ -11,10 +11,9 @@ router.get('/countries', async (req, res) => {
   const [rows] = await db.query(`
     SELECT c.*, COUNT(ci.id) AS city_count
     FROM countries c
-    LEFT JOIN cities ci ON ci.country_id = c.id AND ci.is_active = 1
-    WHERE c.is_active = 1
+    LEFT JOIN cities ci ON ci.country_id = c.id
     GROUP BY c.id
-    ORDER BY c.sort_order, c.name
+    ORDER BY c.name
   `);
   res.json(rows);
 });
