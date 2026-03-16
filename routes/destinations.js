@@ -40,13 +40,26 @@ router.get('/countries/:slug', async (req, res) => {
 
 // Ülke ekle (sadece admin)
 router.post('/countries', authMiddleware, adminOnly, async (req, res) => {
-  const { name, slug, flag_emoji, description, continent, currency, language, best_season } = req.body;
+  const { name, slug, flag_emoji, description, continent, currency, language, best_season, cover_image } = req.body;
+  if (!name || !slug) return res.status(400).json({ error: 'Ad ve slug zorunlu.' });
   const [result] = await db.query(
-    `INSERT INTO countries (name, slug, flag_emoji, description, continent, currency, language, best_season, created_by)
-     VALUES (?,?,?,?,?,?,?,?,?)`,
-    [name, slug, flag_emoji, description, continent, currency, language, best_season, req.user.id]
+    `INSERT INTO countries (name, slug, flag_emoji, description, continent, currency, language, best_season, cover_image, created_by)
+     VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    [name, slug, flag_emoji||null, description||null, continent||null, currency||null, language||null, best_season||null, cover_image||null, req.user.id]
   );
   res.status(201).json({ id: result.insertId, message: 'Ülke eklendi.' });
+});
+
+// Ülke güncelle (admin) — kapak fotoğrafı dahil
+router.put('/countries/:id', authMiddleware, adminOnly, async (req, res) => {
+  const { name, flag_emoji, description, continent, currency, language, best_season, cover_image } = req.body;
+  const id = parseInt(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Geçersiz ID.' });
+  await db.query(
+    `UPDATE countries SET name=?, flag_emoji=?, description=?, continent=?, currency=?, language=?, best_season=?, cover_image=? WHERE id=?`,
+    [name, flag_emoji||null, description||null, continent||null, currency||null, language||null, best_season||null, cover_image||null, id]
+  );
+  res.json({ message: 'Ülke güncellendi.' });
 });
 
 // ═══════════════════════════════════════
