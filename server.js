@@ -159,6 +159,7 @@ async function initDB() {
     await safeAlter(`ALTER TABLE countries ADD COLUMN best_season VARCHAR(100)`);
     await safeAlter(`ALTER TABLE countries ADD COLUMN sort_order INT DEFAULT 0`);
     await safeAlter(`ALTER TABLE countries ADD COLUMN is_active TINYINT(1) DEFAULT 1`);
+    await safeAlter(`UPDATE countries SET is_active = 1 WHERE is_active IS NULL`);
     await safeAlter(`ALTER TABLE countries ADD COLUMN created_by INT`);
 
     // cities
@@ -167,6 +168,7 @@ async function initDB() {
     await safeAlter(`ALTER TABLE cities ADD COLUMN best_season VARCHAR(100)`);
     await safeAlter(`ALTER TABLE cities ADD COLUMN sort_order INT DEFAULT 0`);
     await safeAlter(`ALTER TABLE cities ADD COLUMN is_active TINYINT(1) DEFAULT 1`);
+    await safeAlter(`UPDATE cities SET is_active = 1 WHERE is_active IS NULL`);
     await safeAlter(`ALTER TABLE cities ADD COLUMN created_by INT`);
 
     // posts
