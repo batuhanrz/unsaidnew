@@ -57,9 +57,17 @@ async function initDB() {
       id INT AUTO_INCREMENT PRIMARY KEY,
       name VARCHAR(100) NOT NULL,
       slug VARCHAR(100) UNIQUE NOT NULL,
+      flag_emoji VARCHAR(10),
       description TEXT,
+      continent VARCHAR(50),
+      currency VARCHAR(50),
+      language VARCHAR(100),
+      best_season VARCHAR(100),
       cover_image VARCHAR(255),
       visit_count INT DEFAULT 0,
+      sort_order INT DEFAULT 0,
+      is_active TINYINT(1) DEFAULT 1,
+      created_by INT,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`,
     `CREATE TABLE IF NOT EXISTS cities (
@@ -69,43 +77,53 @@ async function initDB() {
       slug VARCHAR(100) NOT NULL,
       description TEXT,
       cover_image VARCHAR(255),
+      recommended_days INT,
+      daily_budget VARCHAR(50),
+      best_season VARCHAR(100),
+      sort_order INT DEFAULT 0,
+      is_active TINYINT(1) DEFAULT 1,
+      created_by INT,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (country_id) REFERENCES countries(id) ON DELETE CASCADE
     )`,
     `CREATE TABLE IF NOT EXISTS posts (
       id INT AUTO_INCREMENT PRIMARY KEY,
-      user_id INT,
+      author_id INT,
       country_id INT,
       city_id INT,
       title VARCHAR(255) NOT NULL,
       slug VARCHAR(255) UNIQUE NOT NULL,
+      excerpt TEXT,
       content LONGTEXT NOT NULL,
       cover_image VARCHAR(255),
       status ENUM('pending','published','rejected') DEFAULT 'pending',
       views INT DEFAULT 0,
+      published_at TIMESTAMP NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+      FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL
     )`,
     `CREATE TABLE IF NOT EXISTS tips (
       id INT AUTO_INCREMENT PRIMARY KEY,
-      user_id INT,
+      author_id INT,
       city_id INT,
       content TEXT NOT NULL,
       category VARCHAR(50),
+      upvote_count INT DEFAULT 0,
       status ENUM('pending','approved','rejected') DEFAULT 'pending',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+      FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL
     )`,
     `CREATE TABLE IF NOT EXISTS secrets (
       id INT AUTO_INCREMENT PRIMARY KEY,
-      user_id INT,
+      author_id INT,
       city_id INT,
       title VARCHAR(255),
       content TEXT NOT NULL,
       location VARCHAR(255),
+      upvote_count INT DEFAULT 0,
       status ENUM('pending','approved','rejected') DEFAULT 'pending',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+      FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL
     )`,
     `CREATE TABLE IF NOT EXISTS likes (
       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -123,9 +141,45 @@ async function initDB() {
     await db.query(`INSERT IGNORE INTO users (name, email, password, role) VALUES (?, ?, ?, 'admin')`,
       ['Batuhan', 'batuhan@batuhanriza.com', hash]);
     console.log('✅ Veritabanı tabloları hazır');
-    // Eksik sütunları ekle
-    try { await db.query(`ALTER TABLE users ADD COLUMN username VARCHAR(50) UNIQUE`); } catch(e) {}
-    try { await db.query(`ALTER TABLE users ADD COLUMN full_name VARCHAR(100)`); } catch(e) {}
+
+    // ── Mevcut DB'ye eksik sütunları güvenle ekle (zaten varsa hata vermez) ──
+    const safeAlter = async (sql) => { try { await db.query(sql); } catch(e) {} };
+
+    // users
+    await safeAlter(`ALTER TABLE users ADD COLUMN username VARCHAR(50) UNIQUE`);
+    await safeAlter(`ALTER TABLE users ADD COLUMN full_name VARCHAR(100)`);
+    await safeAlter(`ALTER TABLE users ADD COLUMN avatar_url VARCHAR(255)`);
+
+    // countries
+    await safeAlter(`ALTER TABLE countries ADD COLUMN flag_emoji VARCHAR(10)`);
+    await safeAlter(`ALTER TABLE countries ADD COLUMN continent VARCHAR(50)`);
+    await safeAlter(`ALTER TABLE countries ADD COLUMN currency VARCHAR(50)`);
+    await safeAlter(`ALTER TABLE countries ADD COLUMN language VARCHAR(100)`);
+    await safeAlter(`ALTER TABLE countries ADD COLUMN best_season VARCHAR(100)`);
+    await safeAlter(`ALTER TABLE countries ADD COLUMN sort_order INT DEFAULT 0`);
+    await safeAlter(`ALTER TABLE countries ADD COLUMN is_active TINYINT(1) DEFAULT 1`);
+    await safeAlter(`ALTER TABLE countries ADD COLUMN created_by INT`);
+
+    // cities
+    await safeAlter(`ALTER TABLE cities ADD COLUMN recommended_days INT`);
+    await safeAlter(`ALTER TABLE cities ADD COLUMN daily_budget VARCHAR(50)`);
+    await safeAlter(`ALTER TABLE cities ADD COLUMN best_season VARCHAR(100)`);
+    await safeAlter(`ALTER TABLE cities ADD COLUMN sort_order INT DEFAULT 0`);
+    await safeAlter(`ALTER TABLE cities ADD COLUMN is_active TINYINT(1) DEFAULT 1`);
+    await safeAlter(`ALTER TABLE cities ADD COLUMN created_by INT`);
+
+    // posts
+    await safeAlter(`ALTER TABLE posts ADD COLUMN author_id INT`);
+    await safeAlter(`ALTER TABLE posts ADD COLUMN excerpt TEXT`);
+    await safeAlter(`ALTER TABLE posts ADD COLUMN published_at TIMESTAMP NULL`);
+
+    // tips & secrets
+    await safeAlter(`ALTER TABLE tips ADD COLUMN author_id INT`);
+    await safeAlter(`ALTER TABLE tips ADD COLUMN upvote_count INT DEFAULT 0`);
+    await safeAlter(`ALTER TABLE secrets ADD COLUMN author_id INT`);
+    await safeAlter(`ALTER TABLE secrets ADD COLUMN upvote_count INT DEFAULT 0`);
+
+    console.log('✅ Schema güncellemeleri tamamlandı');
   } catch(e) {
     console.error('❌ DB init hatası:', e.message);
   }
