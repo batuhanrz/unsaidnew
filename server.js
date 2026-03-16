@@ -24,6 +24,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // ─── API ROTLARI ────────────────────────────────
 app.use('/api/auth',    require('./routes/auth'));
+app.use('/api',         require('./routes/admin'));
 app.use('/api',         require('./routes/destinations'));
 app.use('/api/posts',   require('./routes/posts'));
 app.use('/api',         require('./routes/content'));

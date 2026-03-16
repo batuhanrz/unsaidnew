@@ -11,9 +11,10 @@ router.get('/countries', async (req, res) => {
   const [rows] = await db.query(`
     SELECT c.*, COUNT(ci.id) AS city_count
     FROM countries c
-    LEFT JOIN cities ci ON ci.country_id = c.id
+    LEFT JOIN cities ci ON ci.country_id = c.id AND ci.is_active = 1
+    WHERE c.is_active = 1
     GROUP BY c.id
-    ORDER BY c.name
+    ORDER BY c.sort_order, c.name
   `);
   res.json(rows);
 });
@@ -21,7 +22,7 @@ router.get('/countries', async (req, res) => {
 // Tek ülke + şehirleri
 router.get('/countries/:slug', async (req, res) => {
   const [countries] = await db.query(
-    'SELECT * FROM countries WHERE slug = ? ', [req.params.slug]
+    'SELECT * FROM countries WHERE slug = ? AND is_active = 1', [req.params.slug]
   );
   if (!countries.length) return res.status(404).json({ error: 'Ülke bulunamadı.' });
 
@@ -39,10 +40,11 @@ router.get('/countries/:slug', async (req, res) => {
 
 // Ülke ekle (sadece admin)
 router.post('/countries', authMiddleware, adminOnly, async (req, res) => {
-   const { name, slug, description } = req.body;
+  const { name, slug, flag_emoji, description, continent, currency, language, best_season } = req.body;
   const [result] = await db.query(
-    `INSERT INTO countries (name, slug, description) VALUES (?,?,?)`,
-    [name, slug, description || '']
+    `INSERT INTO countries (name, slug, flag_emoji, description, continent, currency, language, best_season, created_by)
+     VALUES (?,?,?,?,?,?,?,?,?)`,
+    [name, slug, flag_emoji, description, continent, currency, language, best_season, req.user.id]
   );
   res.status(201).json({ id: result.insertId, message: 'Ülke eklendi.' });
 });
@@ -107,3 +109,27 @@ router.post('/cities', authMiddleware, adminOnly, async (req, res) => {
 });
 
 module.exports = router;
+
+// Ülke sil (admin)
+router.delete('/countries/:id', authMiddleware, adminOnly, async (req, res) => {
+  const id = parseInt(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Geçersiz ID.' });
+
+  const [rows] = await db.query('SELECT id FROM countries WHERE id = ?', [id]);
+  if (!rows.length) return res.status(404).json({ error: 'Ülke bulunamadı.' });
+
+  await db.query('DELETE FROM countries WHERE id = ?', [id]);
+  res.json({ message: 'Ülke silindi.' });
+});
+
+// Şehir sil (admin)
+router.delete('/cities/:id', authMiddleware, adminOnly, async (req, res) => {
+  const id = parseInt(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Geçersiz ID.' });
+
+  const [rows] = await db.query('SELECT id FROM cities WHERE id = ?', [id]);
+  if (!rows.length) return res.status(404).json({ error: 'Şehir bulunamadı.' });
+
+  await db.query('DELETE FROM cities WHERE id = ?', [id]);
+  res.json({ message: 'Şehir silindi.' });
+});
