@@ -5,13 +5,26 @@ const { authMiddleware, adminOnly, optionalAuth } = require('../middleware/auth'
 // ── Tüm yayınlanmış yazıları getir (public) ──────────────
 router.get('/', async (req, res) => {
   try {
-    const status = req.query.status || 'published';
     const limit  = Math.min(parseInt(req.query.limit) || 10, 50);
     const offset = parseInt(req.query.offset) || 0;
 
+    // Admin tüm yazıları görebilir, normal kullanıcılar sadece published
+    const isAdmin = req.headers.authorization && (() => {
+      try {
+        const jwt = require('jsonwebtoken');
+        const token = req.headers.authorization.replace('Bearer ', '');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        return decoded.role === 'admin';
+      } catch(e) { return false; }
+    })();
+
+    const status = req.query.status || (isAdmin ? 'all' : 'published');
+    const whereClause = status === 'all' ? '' : 'WHERE p.status = ?';
+    const params = status === 'all' ? [limit, offset] : [status, limit, offset];
+
     const [posts] = await db.query(`
       SELECT
-        p.id, p.title, p.slug, p.excerpt, p.cover_image,
+        p.id, p.title, p.slug, p.excerpt, p.content, p.cover_image,
         p.status, p.views, p.published_at, p.created_at,
         u.username, u.full_name,
         co.name  AS country_name,
@@ -21,10 +34,10 @@ router.get('/', async (req, res) => {
       LEFT JOIN users    u  ON u.id  = p.author_id
       LEFT JOIN countries co ON co.id = p.country_id
       LEFT JOIN cities   ci ON ci.id = p.city_id
-      WHERE p.status = ?
+      ${whereClause}
       ORDER BY COALESCE(p.published_at, p.created_at) DESC
       LIMIT ? OFFSET ?
-    `, [status, limit, offset]);
+    `, params);
 
     res.json(posts);
   } catch(err) {
