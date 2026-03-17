@@ -60,6 +60,7 @@ app.use('/api/auth',    require('./routes/auth'));
 app.use('/api',         require('./routes/admin'));
 app.use('/api',         require('./routes/destinations'));
 app.use('/api/posts',   require('./routes/posts'));
+app.use('/api',         require('./routes/social'));
 app.use('/api',         require('./routes/content'));
 
 // ─── SAĞLIK KONTROLÜ ───────────────────────────
@@ -158,6 +159,16 @@ async function initDB() {
       status ENUM('pending','approved','rejected') DEFAULT 'pending',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS comments (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      post_id INT NOT NULL,
+      user_id INT,
+      content TEXT NOT NULL,
+      status ENUM('approved','pending','rejected') DEFAULT 'approved',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     )`,
     `CREATE TABLE IF NOT EXISTS likes (
       id INT AUTO_INCREMENT PRIMARY KEY,
