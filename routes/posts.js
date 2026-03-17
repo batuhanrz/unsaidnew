@@ -22,7 +22,7 @@ router.get('/', async (req, res) => {
       LEFT JOIN countries co ON co.id = p.country_id
       LEFT JOIN cities   ci ON ci.id = p.city_id
       WHERE p.status = ?
-      ORDER BY p.published_at DESC, p.created_at DESC
+      ORDER BY COALESCE(p.published_at, p.created_at) DESC
       LIMIT ? OFFSET ?
     `, [status, limit, offset]);
 
@@ -61,7 +61,7 @@ router.get('/:slug', async (req, res) => {
 
 // ── Yazı ekle (giriş yapmış kullanıcı) ──────────────────
 router.post('/', authMiddleware, async (req, res) => {
-  const { title, content, excerpt, cover_image, country_id, city_id } = req.body;
+  const { title, content, excerpt, cover_image, country_id, city_id, free_country, free_city } = req.body;
   if (!title || !content) return res.status(400).json({ error: 'Başlık ve içerik zorunlu.' });
 
   const slug = title.toLowerCase()
@@ -70,10 +70,17 @@ router.post('/', authMiddleware, async (req, res) => {
     .replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'')
     + '-' + Date.now();
 
-  const [result] = await db.query(`
-    INSERT INTO posts (author_id, title, slug, excerpt, content, cover_image, country_id, city_id, status)
-    VALUES (?,?,?,?,?,?,?,?,'pending')
-  `, [req.user.id, title, slug, excerpt||null, content, cover_image||null, country_id||null, city_id||null]);
+  // Eğer serbest ülke/şehir yazıldıysa excerpt'e ekle
+  let finalExcerpt = excerpt || null;
+  if (free_country || free_city) {
+    const location = [free_country, free_city].filter(Boolean).join(' · ');
+    finalExcerpt = (excerpt ? excerpt + ' ' : '') + '[' + location + ']';
+  }
+
+  const [result] = await db.query(
+    'INSERT INTO posts (author_id, title, slug, excerpt, content, cover_image, country_id, city_id, status) VALUES (?,?,?,?,?,?,?,?,\'pending\')',
+    [req.user.id, title, slug, finalExcerpt, content, cover_image||null, country_id||null, city_id||null]
+  );
 
   res.status(201).json({ id: result.insertId, message: 'Yazı gönderildi, onay bekliyor.' });
 });
@@ -85,8 +92,13 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
     return res.status(400).json({ error: 'Geçersiz durum.' });
 
   const published_at = status === 'published' ? new Date() : null;
-  await db.query('UPDATE posts SET status=?, published_at=? WHERE id=?',
-    [status, published_at, req.params.id]);
+  const query = status === 'published'
+    ? 'UPDATE posts SET status=?, published_at=COALESCE(published_at, NOW()) WHERE id=?'
+    : 'UPDATE posts SET status=? WHERE id=?';
+  const params = status === 'published'
+    ? [status, req.params.id]
+    : [status, req.params.id];
+  await db.query(query, params);
 
   res.json({ message: 'Yazı durumu güncellendi.' });
 });
