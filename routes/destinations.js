@@ -99,9 +99,14 @@ router.get('/cities/:slug', async (req, res) => {
 
   // Blog yazıları
   const [posts] = await db.query(
-    `SELECT p.id, p.title, p.slug, p.excerpt, p.cover_image, p.published_at,
-            u.username, u.full_name
-     FROM posts p JOIN users u ON u.id = p.author_id
+    `SELECT p.id, p.title, p.slug, p.excerpt, p.content, p.cover_image, p.published_at,
+            u.username, u.full_name,
+            co.flag_emoji, co.name AS country_name,
+            ci2.name AS city_name
+     FROM posts p
+     LEFT JOIN users u ON u.id = p.author_id
+     LEFT JOIN countries co ON co.id = p.country_id
+     LEFT JOIN cities ci2 ON ci2.id = p.city_id
      WHERE p.city_id = ? AND p.status = 'published'
      ORDER BY p.published_at DESC LIMIT 5`,
     [city.id]
