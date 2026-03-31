@@ -10,6 +10,14 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+transporter.verify(function(error) {
+  if (error) {
+    console.log('SMTP bağlantı hatası:', error);
+  } else {
+    console.log('SMTP bağlantısı başarılı');
+  }
+});
+
 async function sendNewUserAlert({ username, email }) {
   if (!process.env.MAIL_USER || !process.env.MAIL_PASS) return;
   try {
