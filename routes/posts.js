@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const db     = require('../config/db');
+const { sendNewPostAlert } = require('../config/mailer');
 const { authMiddleware, adminOnly, optionalAuth } = require('../middleware/auth');
 
 // ── Tüm yayınlanmış yazıları getir (public) ──────────────
@@ -94,7 +95,21 @@ router.post('/', authMiddleware, async (req, res) => {
     'INSERT INTO posts (author_id, title, slug, excerpt, content, cover_image, country_id, city_id, status) VALUES (?,?,?,?,?,?,?,?,\'pending\')',
     [req.user.id, title, slug, finalExcerpt, content, cover_image||null, country_id||null, city_id||null]
   );
-
+try {
+    const [userRows] = await db.query('SELECT username FROM users WHERE id = ?', [req.user.id]);
+    const username = userRows[0]?.username || 'Bilinmiyor';
+    let countryName = free_country || null;
+    let cityName    = free_city    || null;
+    if (country_id) {
+      const [[c]] = await db.query('SELECT name FROM countries WHERE id = ?', [country_id]);
+      countryName = c?.name || countryName;
+    }
+    if (city_id) {
+      const [[c]] = await db.query('SELECT name FROM cities WHERE id = ?', [city_id]);
+      cityName = c?.name || cityName;
+    }
+    sendNewPostAlert({ title, excerpt: finalExcerpt, username, country: countryName, city: cityName }).catch(() => {});
+  } catch(e) {}
   res.status(201).json({ id: result.insertId, message: 'Yazı gönderildi, onay bekliyor.' });
 });
 
