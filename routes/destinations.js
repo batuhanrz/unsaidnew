@@ -27,10 +27,15 @@ router.get('/countries/:slug', async (req, res) => {
   if (!countries.length) return res.status(404).json({ error: 'Ülke bulunamadı.' });
 
   const country = countries[0];
-  const [cities] = await db.query(
-    'SELECT * FROM cities WHERE country_id = ? AND is_active = 1 ORDER BY sort_order, name',
-    [country.id]
-  );
+  const [cities] = await db.query(`
+    SELECT ci.*,
+           COUNT(p.id) AS post_count
+    FROM cities ci
+    LEFT JOIN posts p ON p.city_id = ci.id AND p.status = 'published'
+    WHERE ci.country_id = ? AND ci.is_active = 1
+    GROUP BY ci.id
+    ORDER BY ci.sort_order, ci.name
+  `, [country.id]);
 
   // Ziyaret sayısını artır
   await db.query('UPDATE countries SET visit_count = visit_count + 1 WHERE id = ?', [country.id]);
@@ -99,7 +104,8 @@ router.get('/cities/:slug', async (req, res) => {
 
   // Blog yazıları
   const [posts] = await db.query(
-    `SELECT p.id, p.title, p.slug, p.excerpt, p.content, p.cover_image, p.published_at,
+    `SELECT p.id, p.title, p.slug, p.excerpt, p.cover_image, p.published_at,
+            p.venue_name, p.category, p.unsaid_note, p.visit_type,
             u.username, u.full_name,
             co.flag_emoji, co.name AS country_name,
             ci2.name AS city_name
@@ -108,7 +114,7 @@ router.get('/cities/:slug', async (req, res) => {
      LEFT JOIN countries co ON co.id = p.country_id
      LEFT JOIN cities ci2 ON ci2.id = p.city_id
      WHERE p.city_id = ? AND p.status = 'published'
-     ORDER BY p.published_at DESC LIMIT 5`,
+     ORDER BY p.published_at DESC LIMIT 20`,
     [city.id]
   );
 

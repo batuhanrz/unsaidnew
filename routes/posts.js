@@ -87,6 +87,8 @@ router.post('/', authMiddleware, async (req, res) => {
     return res.status(400).json({ error: 'Başlık ve içerik zorunlu.' });
   if (!unsaid_note || !unsaid_note.trim())
     return res.status(400).json({ error: '"Kimsenin söylemediği şey" alanı zorunlu.' });
+  if (!country_id && !free_country)
+    return res.status(400).json({ error: 'Ülke seçimi zorunlu.' });
 
   const slug = title.toLowerCase()
     .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
@@ -142,14 +144,80 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
   if (!['published','rejected','pending'].includes(status))
     return res.status(400).json({ error: 'Geçersiz durum.' });
 
-  const published_at = status === 'published' ? new Date() : null;
-  const query = status === 'published'
-    ? 'UPDATE posts SET status=?, published_at=COALESCE(published_at, NOW()) WHERE id=?'
-    : 'UPDATE posts SET status=? WHERE id=?';
-  const params = status === 'published'
-    ? [status, req.params.id]
-    : [status, req.params.id];
-  await db.query(query, params);
+  // Yayınlanırken ülke/şehir otomatik DB'ye ekle
+  if (status === 'published') {
+    const [postRows] = await db.query(
+      'SELECT id, title, country_id, city_id, excerpt FROM posts WHERE id = ?',
+      [req.params.id]
+    );
+    const post = postRows[0];
+
+    if (post) {
+      // Excerpt'ten free_country ve free_city çıkar (varsa)
+      let freeCountry = null, freeCity = null;
+      if (post.excerpt) {
+        const m = post.excerpt.match(/\[([^\]]+)\]/);
+        if (m) {
+          const parts = m[1].split(' · ');
+          freeCountry = parts[0] || null;
+          freeCity    = parts[1] || null;
+        }
+      }
+
+      let finalCountryId = post.country_id;
+      let finalCityId    = post.city_id;
+
+      // Ülke yoksa ekle
+      if (!finalCountryId && freeCountry) {
+        const slug = freeCountry.toLowerCase()
+          .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
+          .replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
+          .replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
+        const [existing] = await db.query('SELECT id FROM countries WHERE slug = ?', [slug]);
+        if (existing.length) {
+          finalCountryId = existing[0].id;
+        } else {
+          const [r] = await db.query(
+            'INSERT INTO countries (name, slug, is_active) VALUES (?, ?, 1)',
+            [freeCountry, slug]
+          );
+          finalCountryId = r.insertId;
+        }
+      }
+
+      // Şehir yoksa ekle
+      if (!finalCityId && freeCity && finalCountryId) {
+        const slug = freeCity.toLowerCase()
+          .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
+          .replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
+          .replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'')
+          + '-' + finalCountryId;
+        const [existing] = await db.query('SELECT id FROM cities WHERE slug = ?', [slug]);
+        if (existing.length) {
+          finalCityId = existing[0].id;
+        } else {
+          const [r] = await db.query(
+            'INSERT INTO cities (country_id, name, slug, is_active) VALUES (?, ?, ?, 1)',
+            [finalCountryId, freeCity, slug]
+          );
+          finalCityId = r.insertId;
+        }
+      }
+
+      // Yazıyı güncelle
+      await db.query(
+        'UPDATE posts SET status=?, published_at=COALESCE(published_at, NOW()), country_id=?, city_id=? WHERE id=?',
+        [status, finalCountryId || post.country_id, finalCityId || post.city_id, req.params.id]
+      );
+    } else {
+      await db.query(
+        'UPDATE posts SET status=?, published_at=COALESCE(published_at, NOW()) WHERE id=?',
+        [status, req.params.id]
+      );
+    }
+  } else {
+    await db.query('UPDATE posts SET status=? WHERE id=?', [status, req.params.id]);
+  }
 
   res.json({ message: 'Yazı durumu güncellendi.' });
 });
