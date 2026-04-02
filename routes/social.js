@@ -185,4 +185,119 @@ router.put('/profile', authMiddleware, async (req, res) => {
   res.json({ message: 'Profil güncellendi.' });
 });
 
+
+// ═══════════════════════════════════════
+//  KAYDET SİSTEMİ
+// ═══════════════════════════════════════
+
+// Kaydet / kayıttan çıkar (toggle)
+router.post('/posts/:id/save', authMiddleware, async (req, res) => {
+  const postId = parseInt(req.params.id);
+  const userId = req.user.id;
+
+  const [existing] = await db.query(
+    'SELECT id FROM saves WHERE user_id = ? AND post_id = ?', [userId, postId]
+  );
+
+  if (existing.length > 0) {
+    await db.query('DELETE FROM saves WHERE user_id = ? AND post_id = ?', [userId, postId]);
+    const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM saves WHERE post_id = ?', [postId]);
+    return res.json({ saved: false, count });
+  } else {
+    await db.query('INSERT INTO saves (user_id, post_id) VALUES (?, ?)', [userId, postId]);
+    const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM saves WHERE post_id = ?', [postId]);
+    return res.json({ saved: true, count });
+  }
+});
+
+// Kaydet durumunu getir
+router.get('/posts/:id/saves', async (req, res) => {
+  const postId = parseInt(req.params.id);
+  const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM saves WHERE post_id = ?', [postId]);
+
+  let saved = false;
+  if (req.headers.authorization) {
+    try {
+      const jwt = require('jsonwebtoken');
+      const token = req.headers.authorization.replace('Bearer ', '');
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const [rows] = await db.query('SELECT id FROM saves WHERE user_id = ? AND post_id = ?', [decoded.id, postId]);
+      saved = rows.length > 0;
+    } catch(e) {}
+  }
+
+  res.json({ count, saved });
+});
+
+// Kullanıcının kaydettikleri
+router.get('/profile/saved', authMiddleware, async (req, res) => {
+  const [posts] = await db.query(`
+    SELECT p.id, p.title, p.slug, p.excerpt, p.published_at,
+           u.username, u.full_name,
+           co.name AS country_name, co.flag_emoji, ci.name AS city_name,
+           s.created_at AS saved_at
+    FROM saves s
+    JOIN posts p ON p.id = s.post_id
+    LEFT JOIN users u ON u.id = p.author_id
+    LEFT JOIN countries co ON co.id = p.country_id
+    LEFT JOIN cities ci ON ci.id = p.city_id
+    WHERE s.user_id = ? AND p.status = 'published'
+    ORDER BY s.created_at DESC
+  `, [req.user.id]);
+  res.json(posts);
+});
+
+// ═══════════════════════════════════════
+//  FAYDALI / FAYDASIZ SİSTEMİ
+// ═══════════════════════════════════════
+
+router.post('/posts/:id/helpful', authMiddleware, async (req, res) => {
+  const postId  = parseInt(req.params.id);
+  const userId  = req.user.id;
+  const { vote } = req.body; // 'helpful' | 'unhelpful'
+
+  if (!['helpful','unhelpful'].includes(vote))
+    return res.status(400).json({ error: 'Geçersiz oy.' });
+
+  const [existing] = await db.query(
+    'SELECT id, vote FROM helpful_votes WHERE user_id = ? AND post_id = ?', [userId, postId]
+  );
+
+  if (existing.length > 0) {
+    if (existing[0].vote === vote) {
+      // Aynı oya tekrar basınca geri al
+      await db.query('DELETE FROM helpful_votes WHERE user_id = ? AND post_id = ?', [userId, postId]);
+    } else {
+      // Oyu değiştir
+      await db.query('UPDATE helpful_votes SET vote = ? WHERE user_id = ? AND post_id = ?', [vote, userId, postId]);
+    }
+  } else {
+    await db.query('INSERT INTO helpful_votes (user_id, post_id, vote) VALUES (?, ?, ?)', [userId, postId, vote]);
+  }
+
+  const [[h]] = await db.query("SELECT COUNT(*) AS c FROM helpful_votes WHERE post_id = ? AND vote = 'helpful'",   [postId]);
+  const [[u]] = await db.query("SELECT COUNT(*) AS c FROM helpful_votes WHERE post_id = ? AND vote = 'unhelpful'", [postId]);
+  const [myVote] = await db.query('SELECT vote FROM helpful_votes WHERE user_id = ? AND post_id = ?', [userId, postId]);
+
+  res.json({ helpful: h.c, unhelpful: u.c, myVote: myVote[0]?.vote || null });
+});
+
+router.get('/posts/:id/helpful', async (req, res) => {
+  const postId = parseInt(req.params.id);
+  const [[h]] = await db.query("SELECT COUNT(*) AS c FROM helpful_votes WHERE post_id = ? AND vote = 'helpful'",   [postId]);
+  const [[u]] = await db.query("SELECT COUNT(*) AS c FROM helpful_votes WHERE post_id = ? AND vote = 'unhelpful'", [postId]);
+
+  let myVote = null;
+  if (req.headers.authorization) {
+    try {
+      const jwt = require('jsonwebtoken');
+      const decoded = jwt.verify(req.headers.authorization.replace('Bearer ', ''), process.env.JWT_SECRET);
+      const [rows] = await db.query('SELECT vote FROM helpful_votes WHERE user_id = ? AND post_id = ?', [decoded.id, postId]);
+      myVote = rows[0]?.vote || null;
+    } catch(e) {}
+  }
+
+  res.json({ helpful: h.c, unhelpful: u.c, myVote });
+});
+
 module.exports = router;
