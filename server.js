@@ -227,6 +227,17 @@ async function initDB() {
     await safeAlter(`ALTER TABLE posts ADD COLUMN is_owner TINYINT(1) DEFAULT 0`);
     await safeAlter(`ALTER TABLE posts ADD COLUMN report_count INT DEFAULT 0`);
 
+    // helpful_votes
+    await db.query(`CREATE TABLE IF NOT EXISTS helpful_votes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      post_id INT NOT NULL,
+      vote ENUM('helpful','unhelpful') NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_vote (user_id, post_id),
+      FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+    )`);
+
     // saves
     await db.query(`CREATE TABLE IF NOT EXISTS saves (
       id INT AUTO_INCREMENT PRIMARY KEY,
