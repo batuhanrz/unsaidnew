@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const db     = require('../config/db');
-const { sendNewPostAlert } = require('../config/mailer');
 const { authMiddleware, adminOnly, optionalAuth } = require('../middleware/auth');
+const { sendNewPostAlert } = require('../config/mailer');
 
 // ── Tüm yayınlanmış yazıları getir (public) ──────────────
 router.get('/', async (req, res) => {
@@ -27,6 +27,8 @@ router.get('/', async (req, res) => {
       SELECT
         p.id, p.title, p.slug, p.excerpt, p.content, p.cover_image,
         p.status, p.views, p.published_at, p.created_at,
+        p.venue_name, p.category, p.price, p.unsaid_note,
+        p.visit_type, p.is_owner, p.report_count,
         u.username, u.full_name,
         co.name  AS country_name,
         co.flag_emoji,
@@ -75,8 +77,16 @@ router.get('/:slug', async (req, res) => {
 
 // ── Yazı ekle (giriş yapmış kullanıcı) ──────────────────
 router.post('/', authMiddleware, async (req, res) => {
-  const { title, content, excerpt, cover_image, country_id, city_id, free_country, free_city } = req.body;
-  if (!title || !content) return res.status(400).json({ error: 'Başlık ve içerik zorunlu.' });
+  const {
+    title, content, excerpt, cover_image, country_id, city_id,
+    free_country, free_city,
+    venue_name, category, price, unsaid_note, visit_type, is_owner
+  } = req.body;
+
+  if (!title || !content)
+    return res.status(400).json({ error: 'Başlık ve içerik zorunlu.' });
+  if (!unsaid_note || !unsaid_note.trim())
+    return res.status(400).json({ error: '"Kimsenin söylemediği şey" alanı zorunlu.' });
 
   const slug = title.toLowerCase()
     .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
@@ -84,7 +94,6 @@ router.post('/', authMiddleware, async (req, res) => {
     .replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'')
     + '-' + Date.now();
 
-  // Eğer serbest ülke/şehir yazıldıysa excerpt'e ekle
   let finalExcerpt = excerpt || null;
   if (free_country || free_city) {
     const location = [free_country, free_city].filter(Boolean).join(' · ');
@@ -92,12 +101,25 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 
   const [result] = await db.query(
-    'INSERT INTO posts (author_id, title, slug, excerpt, content, cover_image, country_id, city_id, status) VALUES (?,?,?,?,?,?,?,?,\'pending\')',
-    [req.user.id, title, slug, finalExcerpt, content, cover_image||null, country_id||null, city_id||null]
+    `INSERT INTO posts
+      (author_id, title, slug, excerpt, content, cover_image, country_id, city_id,
+       venue_name, category, price, unsaid_note, visit_type, is_owner, status)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')`,
+    [
+      req.user.id, title, slug, finalExcerpt, content, cover_image||null,
+      country_id||null, city_id||null,
+      venue_name||null, category||null, price||null,
+      unsaid_note.trim(),
+      visit_type || 'visitor',
+      is_owner ? 1 : 0
+    ]
   );
-try {
+
+  // Mail bildirimi gönder (hata olsa bile devam et)
+  try {
     const [userRows] = await db.query('SELECT username FROM users WHERE id = ?', [req.user.id]);
     const username = userRows[0]?.username || 'Bilinmiyor';
+    
     let countryName = free_country || null;
     let cityName    = free_city    || null;
     if (country_id) {
@@ -110,6 +132,7 @@ try {
     }
     sendNewPostAlert({ title, excerpt: finalExcerpt, username, country: countryName, city: cityName }).catch(() => {});
   } catch(e) {}
+
   res.status(201).json({ id: result.insertId, message: 'Yazı gönderildi, onay bekliyor.' });
 });
 
