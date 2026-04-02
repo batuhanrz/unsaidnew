@@ -1,0 +1,163 @@
+const router = require('express').Router();
+const db     = require('../config/db');
+const { authMiddleware, adminOnly, optionalAuth } = require('../middleware/auth');
+const { sendNewPostAlert } = require('../config/mailer');
+
+// ── Tüm yayınlanmış yazıları getir (public) ──────────────
+router.get('/', async (req, res) => {
+  try {
+    const limit  = Math.min(parseInt(req.query.limit) || 10, 50);
+    const offset = parseInt(req.query.offset) || 0;
+
+    // Admin tüm yazıları görebilir, normal kullanıcılar sadece published
+    const isAdmin = req.headers.authorization && (() => {
+      try {
+        const jwt = require('jsonwebtoken');
+        const token = req.headers.authorization.replace('Bearer ', '');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        return decoded.role === 'admin';
+      } catch(e) { return false; }
+    })();
+
+    const status = req.query.status || (isAdmin ? 'all' : 'published');
+    const whereClause = status === 'all' ? '' : 'WHERE p.status = ?';
+    const params = status === 'all' ? [limit, offset] : [status, limit, offset];
+
+    const [posts] = await db.query(`
+      SELECT
+        p.id, p.title, p.slug, p.excerpt, p.content, p.cover_image,
+        p.status, p.views, p.published_at, p.created_at,
+        p.venue_name, p.category, p.price, p.unsaid_note,
+        p.visit_type, p.is_owner, p.report_count,
+        u.username, u.full_name,
+        co.name  AS country_name,
+        co.flag_emoji,
+        ci.name  AS city_name
+      FROM posts p
+      LEFT JOIN users    u  ON u.id  = p.author_id
+      LEFT JOIN countries co ON co.id = p.country_id
+      LEFT JOIN cities   ci ON ci.id = p.city_id
+      ${whereClause}
+      ORDER BY COALESCE(p.published_at, p.created_at) DESC
+      LIMIT ? OFFSET ?
+    `, params);
+
+    res.json(posts);
+  } catch(err) {
+    res.status(500).json({ error: 'Yazılar yüklenemedi.' });
+  }
+});
+
+// ── Tek yazı detayı ──────────────────────────────────────
+router.get('/:slug', async (req, res) => {
+  try {
+    const [posts] = await db.query(`
+      SELECT
+        p.*,
+        u.username, u.full_name, u.avatar_url,
+        co.name AS country_name, co.flag_emoji, co.slug AS country_slug,
+        ci.name AS city_name,    ci.slug AS city_slug
+      FROM posts p
+      LEFT JOIN users     u  ON u.id  = p.author_id
+      LEFT JOIN countries co ON co.id = p.country_id
+      LEFT JOIN cities    ci ON ci.id = p.city_id
+      WHERE p.slug = ? AND p.status = 'published'
+    `, [req.params.slug]);
+
+    if (!posts.length) return res.status(404).json({ error: 'Yazı bulunamadı.' });
+
+    // Görüntülenme sayısını artır
+    await db.query('UPDATE posts SET views = views + 1 WHERE id = ?', [posts[0].id]);
+
+    res.json(posts[0]);
+  } catch(err) {
+    res.status(500).json({ error: 'Yazı yüklenemedi.' });
+  }
+});
+
+// ── Yazı ekle (giriş yapmış kullanıcı) ──────────────────
+router.post('/', authMiddleware, async (req, res) => {
+  const {
+    title, content, excerpt, cover_image, country_id, city_id,
+    free_country, free_city,
+    venue_name, category, price, unsaid_note, visit_type, is_owner
+  } = req.body;
+
+  if (!title || !content)
+    return res.status(400).json({ error: 'Başlık ve içerik zorunlu.' });
+  if (!unsaid_note || !unsaid_note.trim())
+    return res.status(400).json({ error: '"Kimsenin söylemediği şey" alanı zorunlu.' });
+
+  const slug = title.toLowerCase()
+    .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
+    .replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
+    .replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'')
+    + '-' + Date.now();
+
+  let finalExcerpt = excerpt || null;
+  if (free_country || free_city) {
+    const location = [free_country, free_city].filter(Boolean).join(' · ');
+    finalExcerpt = (excerpt ? excerpt + ' ' : '') + '[' + location + ']';
+  }
+
+  const [result] = await db.query(
+    `INSERT INTO posts
+      (author_id, title, slug, excerpt, content, cover_image, country_id, city_id,
+       venue_name, category, price, unsaid_note, visit_type, is_owner, status)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')`,
+    [
+      req.user.id, title, slug, finalExcerpt, content, cover_image||null,
+      country_id||null, city_id||null,
+      venue_name||null, category||null, price||null,
+      unsaid_note.trim(),
+      visit_type || 'visitor',
+      is_owner ? 1 : 0
+    ]
+  );
+
+  // Mail bildirimi gönder (hata olsa bile devam et)
+  try {
+    const [userRows] = await db.query('SELECT username FROM users WHERE id = ?', [req.user.id]);
+    const username = userRows[0]?.username || 'Bilinmiyor';
+    
+    let countryName = free_country || null;
+    let cityName    = free_city    || null;
+    if (country_id) {
+      const [[c]] = await db.query('SELECT name FROM countries WHERE id = ?', [country_id]);
+      countryName = c?.name || countryName;
+    }
+    if (city_id) {
+      const [[c]] = await db.query('SELECT name FROM cities WHERE id = ?', [city_id]);
+      cityName = c?.name || cityName;
+    }
+    sendNewPostAlert({ title, excerpt: finalExcerpt, username, country: countryName, city: cityName }).catch(() => {});
+  } catch(e) {}
+
+  res.status(201).json({ id: result.insertId, message: 'Yazı gönderildi, onay bekliyor.' });
+});
+
+// ── Yazı durumunu güncelle (admin) ───────────────────────
+router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
+  const { status } = req.body;
+  if (!['published','rejected','pending'].includes(status))
+    return res.status(400).json({ error: 'Geçersiz durum.' });
+
+  const published_at = status === 'published' ? new Date() : null;
+  const query = status === 'published'
+    ? 'UPDATE posts SET status=?, published_at=COALESCE(published_at, NOW()) WHERE id=?'
+    : 'UPDATE posts SET status=? WHERE id=?';
+  const params = status === 'published'
+    ? [status, req.params.id]
+    : [status, req.params.id];
+  await db.query(query, params);
+
+  res.json({ message: 'Yazı durumu güncellendi.' });
+});
+
+// ── Yazı sil (admin) ─────────────────────────────────────
+router.delete('/:id', authMiddleware, adminOnly, async (req, res) => {
+  await db.query('DELETE FROM posts WHERE id=?', [req.params.id]);
+  res.json({ message: 'Yazı silindi.' });
+});
+
+module.exports = router;

@@ -219,6 +219,23 @@ async function initDB() {
     await safeAlter(`ALTER TABLE posts ADD COLUMN author_id INT`);
     await safeAlter(`ALTER TABLE posts ADD COLUMN excerpt TEXT`);
     await safeAlter(`ALTER TABLE posts ADD COLUMN published_at TIMESTAMP NULL`);
+    await safeAlter(`ALTER TABLE posts ADD COLUMN venue_name VARCHAR(255)`);
+    await safeAlter(`ALTER TABLE posts ADD COLUMN category VARCHAR(50)`);
+    await safeAlter(`ALTER TABLE posts ADD COLUMN price VARCHAR(100)`);
+    await safeAlter(`ALTER TABLE posts ADD COLUMN unsaid_note TEXT`);
+    await safeAlter(`ALTER TABLE posts ADD COLUMN visit_type ENUM('visitor','local') DEFAULT 'visitor'`);
+    await safeAlter(`ALTER TABLE posts ADD COLUMN is_owner TINYINT(1) DEFAULT 0`);
+    await safeAlter(`ALTER TABLE posts ADD COLUMN report_count INT DEFAULT 0`);
+
+    // saves
+    await db.query(`CREATE TABLE IF NOT EXISTS saves (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      post_id INT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_save (user_id, post_id),
+      FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+    )`);
 
     // tips & secrets
     await safeAlter(`ALTER TABLE tips ADD COLUMN author_id INT`);
