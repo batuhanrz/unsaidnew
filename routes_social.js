@@ -300,4 +300,103 @@ router.get('/posts/:id/helpful', async (req, res) => {
   res.json({ helpful: h.c, unhelpful: u.c, myVote });
 });
 
+
+// ═══════════════════════════════════════
+//  FOTOĞRAF SİSTEMİ
+// ═══════════════════════════════════════
+
+// Yazıya fotoğraf ekle
+router.post('/posts/:id/photos', authMiddleware, async (req, res) => {
+  const postId = parseInt(req.params.id);
+  const { photos } = req.body; // [{url, public_id, caption}]
+
+  if (!photos || !photos.length)
+    return res.status(400).json({ error: 'Fotoğraf bulunamadı.' });
+
+  // Yazı sahibi mi kontrol et
+  const [posts] = await db.query('SELECT author_id FROM posts WHERE id = ?', [postId]);
+  if (!posts.length) return res.status(404).json({ error: 'Yazı bulunamadı.' });
+  if (posts[0].author_id !== req.user.id && req.user.role !== 'admin')
+    return res.status(403).json({ error: 'Yetki yok.' });
+
+  const inserted = [];
+  for (const p of photos) {
+    const [r] = await db.query(
+      'INSERT INTO post_photos (post_id, url, public_id, caption) VALUES (?,?,?,?)',
+      [postId, p.url, p.public_id || null, p.caption || null]
+    );
+    inserted.push({ id: r.insertId, url: p.url, caption: p.caption || null, like_count: 0 });
+  }
+
+  res.status(201).json(inserted);
+});
+
+// Yazının fotoğraflarını getir
+router.get('/posts/:id/photos', async (req, res) => {
+  const postId = parseInt(req.params.id);
+  const [photos] = await db.query(
+    'SELECT * FROM post_photos WHERE post_id = ? ORDER BY created_at ASC',
+    [postId]
+  );
+
+  // Kullanıcının beğendiği fotoğrafları da getir
+  let likedIds = [];
+  if (req.headers.authorization) {
+    try {
+      const jwt = require('jsonwebtoken');
+      const decoded = jwt.verify(req.headers.authorization.replace('Bearer ', ''), process.env.JWT_SECRET);
+      const [likes] = await db.query(
+        'SELECT photo_id FROM photo_likes WHERE user_id = ?', [decoded.id]
+      );
+      likedIds = likes.map(l => l.photo_id);
+    } catch(e) {}
+  }
+
+  res.json(photos.map(p => ({ ...p, liked: likedIds.includes(p.id) })));
+});
+
+// Fotoğraf beğen / beğeniyi geri al
+router.post('/photos/:id/like', authMiddleware, async (req, res) => {
+  const photoId = parseInt(req.params.id);
+  const userId  = req.user.id;
+
+  const [existing] = await db.query(
+    'SELECT id FROM photo_likes WHERE user_id = ? AND photo_id = ?', [userId, photoId]
+  );
+
+  if (existing.length) {
+    await db.query('DELETE FROM photo_likes WHERE user_id = ? AND photo_id = ?', [userId, photoId]);
+    await db.query('UPDATE post_photos SET like_count = GREATEST(0, like_count - 1) WHERE id = ?', [photoId]);
+    const [[p]] = await db.query('SELECT like_count FROM post_photos WHERE id = ?', [photoId]);
+    return res.json({ liked: false, like_count: p.like_count });
+  } else {
+    await db.query('INSERT INTO photo_likes (user_id, photo_id) VALUES (?,?)', [userId, photoId]);
+    await db.query('UPDATE post_photos SET like_count = like_count + 1 WHERE id = ?', [photoId]);
+    const [[p]] = await db.query('SELECT like_count FROM post_photos WHERE id = ?', [photoId]);
+    return res.json({ liked: true, like_count: p.like_count });
+  }
+});
+
+// Fotoğraf sil
+router.delete('/photos/:id', authMiddleware, async (req, res) => {
+  const [photos] = await db.query(
+    'SELECT pp.*, p.author_id FROM post_photos pp JOIN posts p ON p.id = pp.post_id WHERE pp.id = ?',
+    [req.params.id]
+  );
+  if (!photos.length) return res.status(404).json({ error: 'Fotoğraf bulunamadı.' });
+  if (photos[0].author_id !== req.user.id && req.user.role !== 'admin')
+    return res.status(403).json({ error: 'Yetki yok.' });
+
+  // Cloudinary'den sil
+  if (photos[0].public_id) {
+    try {
+      const cloudinary = require('./cloudinary');
+      await cloudinary.uploader.destroy(photos[0].public_id);
+    } catch(e) {}
+  }
+
+  await db.query('DELETE FROM post_photos WHERE id = ?', [req.params.id]);
+  res.json({ message: 'Fotoğraf silindi.' });
+});
+
 module.exports = router;

@@ -42,13 +42,43 @@ const upload = multer({
   }
 });
 
-// Genel resim yükleme endpoint'i
-app.post('/api/upload', upload.single('image'), (req, res) => {
+// Genel resim yükleme endpoint'i (Cloudinary)
+const cloudinary = require('./cloudinary');
+app.post('/api/upload', upload.single('image'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Dosya bulunamadı.' });
-  // SITE_URL yoksa Railway URL'ini otomatik oluştur
-  const base = process.env.SITE_URL || `${req.protocol}://${req.get('host')}`;
-  const url  = `${base}/uploads/${req.file.filename}`;
-  res.json({ url, filename: req.file.filename });
+  try {
+    const result = await cloudinary.uploader.upload(req.file.path, {
+      folder: 'unsaid',
+      transformation: [{ width: 1200, crop: 'limit', quality: 'auto', fetch_format: 'auto' }]
+    });
+    // Geçici dosyayı sil
+    const fs = require('fs');
+    fs.unlink(req.file.path, () => {});
+    res.json({ url: result.secure_url, public_id: result.public_id });
+  } catch(e) {
+    res.status(500).json({ error: 'Yükleme başarısız: ' + e.message });
+  }
+});
+
+// Çoklu fotoğraf yükleme (yazı fotoğrafları)
+app.post('/api/upload/multiple', upload.array('images', 10), async (req, res) => {
+  if (!req.files || !req.files.length) return res.status(400).json({ error: 'Dosya bulunamadı.' });
+  try {
+    const cloudinary = require('./cloudinary');
+    const fs = require('fs');
+    const urls = [];
+    for (const file of req.files) {
+      const result = await cloudinary.uploader.upload(file.path, {
+        folder: 'unsaid/posts',
+        transformation: [{ width: 1200, crop: 'limit', quality: 'auto', fetch_format: 'auto' }]
+      });
+      fs.unlink(file.path, () => {});
+      urls.push({ url: result.secure_url, public_id: result.public_id });
+    }
+    res.json({ urls });
+  } catch(e) {
+    res.status(500).json({ error: 'Yükleme başarısız: ' + e.message });
+  }
 });
 
 // ─── STATİK DOSYALAR (HTML, CSS, görseller) ────
@@ -226,6 +256,26 @@ async function initDB() {
     await safeAlter(`ALTER TABLE posts ADD COLUMN visit_type ENUM('visitor','local') DEFAULT 'visitor'`);
     await safeAlter(`ALTER TABLE posts ADD COLUMN is_owner TINYINT(1) DEFAULT 0`);
     await safeAlter(`ALTER TABLE posts ADD COLUMN report_count INT DEFAULT 0`);
+
+    // post_photos
+    await db.query(`CREATE TABLE IF NOT EXISTS post_photos (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      post_id INT NOT NULL,
+      url VARCHAR(500) NOT NULL,
+      public_id VARCHAR(255),
+      caption TEXT,
+      like_count INT DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+    )`);
+
+    await db.query(`CREATE TABLE IF NOT EXISTS photo_likes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      photo_id INT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_photo_like (user_id, photo_id)
+    )`);
 
     // helpful_votes
     await db.query(`CREATE TABLE IF NOT EXISTS helpful_votes (
