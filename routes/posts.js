@@ -189,6 +189,7 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
               if (uData.results && uData.results[0]) coverImage = uData.results[0].urls.regular;
             } catch(e) {}
           }
+          const [r] = await db.query(
             'INSERT INTO countries (name, slug, cover_image, is_active) VALUES (?, ?, ?, 1)',
             [freeCountry, slug, coverImage]
           );
