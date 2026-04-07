@@ -177,9 +177,20 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
         if (existing.length) {
           finalCountryId = existing[0].id;
         } else {
-          const [r] = await db.query(
-            'INSERT INTO countries (name, slug, is_active) VALUES (?, ?, 1)',
-            [freeCountry, slug]
+          // Unsplash'ten kapak fotoğrafı çek
+          let coverImage = null;
+          if (process.env.UNSPLASH_ACCESS_KEY) {
+            try {
+              const uRes = await fetch(
+                `https://api.unsplash.com/search/photos?query=${encodeURIComponent(freeCountry + ' travel landscape')}&per_page=1&orientation=landscape`,
+                { headers: { 'Authorization': `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` } }
+              );
+              const uData = await uRes.json();
+              if (uData.results && uData.results[0]) coverImage = uData.results[0].urls.regular;
+            } catch(e) {}
+          }
+            'INSERT INTO countries (name, slug, cover_image, is_active) VALUES (?, ?, ?, 1)',
+            [freeCountry, slug, coverImage]
           );
           finalCountryId = r.insertId;
         }
