@@ -223,9 +223,36 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
 });
 
 // ── Yazı sil (admin) ─────────────────────────────────────
-router.delete('/:id', authMiddleware, adminOnly, async (req, res) => {
+router.delete('/:id', authMiddleware, async (req, res) => {
+  const [posts] = await db.query('SELECT author_id FROM posts WHERE id = ?', [req.params.id]);
+  if (!posts.length) return res.status(404).json({ error: 'Yazı bulunamadı.' });
+  if (posts[0].author_id !== req.user.id && req.user.role !== 'admin')
+    return res.status(403).json({ error: 'Bu yazıyı silme yetkiniz yok.' });
   await db.query('DELETE FROM posts WHERE id=?', [req.params.id]);
   res.json({ message: 'Yazı silindi.' });
+});
+
+// ── Yazı düzenle (yazar veya admin) ─────────────────────
+router.put('/:id', authMiddleware, async (req, res) => {
+  const [posts] = await db.query('SELECT author_id, status FROM posts WHERE id = ?', [req.params.id]);
+  if (!posts.length) return res.status(404).json({ error: 'Yazı bulunamadı.' });
+  if (posts[0].author_id !== req.user.id && req.user.role !== 'admin')
+    return res.status(403).json({ error: 'Bu yazıyı düzenleme yetkiniz yok.' });
+
+  const { title, content, excerpt, venue_name, category, price, unsaid_note, visit_type, is_owner, cover_image } = req.body;
+  if (!title || !content) return res.status(400).json({ error: 'Başlık ve içerik zorunlu.' });
+  if (!unsaid_note || !unsaid_note.trim()) return res.status(400).json({ error: '"Kimsenin söylemediği şey" zorunlu.' });
+
+  // Admin değilse düzenleme sonrası tekrar onaya gönder
+  const newStatus = req.user.role === 'admin' ? posts[0].status : 'pending';
+
+  await db.query(
+    `UPDATE posts SET title=?, content=?, excerpt=?, venue_name=?, category=?, price=?,
+     unsaid_note=?, visit_type=?, is_owner=?, cover_image=?, status=? WHERE id=?`,
+    [title, content, excerpt||null, venue_name||null, category||null, price||null,
+     unsaid_note.trim(), visit_type||'visitor', is_owner?1:0, cover_image||null, newStatus, req.params.id]
+  );
+  res.json({ message: newStatus === 'pending' ? 'Yazı güncellendi, tekrar onay bekliyor.' : 'Yazı güncellendi.' });
 });
 
 module.exports = router;
