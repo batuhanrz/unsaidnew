@@ -56,8 +56,11 @@ router.get('/stats', authMiddleware, adminOnly, async (req, res) => {
     const [[{ users }]]     = await db.query('SELECT COUNT(*) AS users FROM users');
     const [[{ posts }]]     = await db.query('SELECT COUNT(*) AS posts FROM posts WHERE status = "published"');
     const [[{ pending }]]   = await db.query('SELECT COUNT(*) AS pending FROM posts WHERE status = "pending"');
+    const [[{ reported }]]  = await db.query('SELECT COUNT(*) AS reported FROM posts WHERE report_count > 0');
+    const [[{ likes }]]     = await db.query('SELECT COUNT(*) AS likes FROM likes');
+    const [[{ saves }]]     = await db.query('SELECT COUNT(*) AS saves FROM saves');
 
-    res.json({ countries, cities, users, posts, pending });
+    res.json({ countries, cities, users, posts, pending, reported, likes, saves });
   } catch (err) {
     res.status(500).json({ error: 'İstatistikler yüklenemedi.' });
   }
