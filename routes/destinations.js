@@ -132,6 +132,34 @@ router.post('/cities', authMiddleware, adminOnly, async (req, res) => {
   res.status(201).json({ id: result.insertId, message: 'Şehir eklendi.' });
 });
 
+
+// Ülke için Unsplash'ten kapak fotoğrafı çek (admin)
+router.post('/countries/:id/fetch-photo', authMiddleware, adminOnly, async (req, res) => {
+  const id = parseInt(req.params.id);
+  const [[country]] = await db.query('SELECT name FROM countries WHERE id = ?', [id]);
+  if (!country) return res.status(404).json({ error: 'Ülke bulunamadı.' });
+
+  if (!process.env.UNSPLASH_ACCESS_KEY)
+    return res.status(500).json({ error: 'Unsplash API key yok.' });
+
+  try {
+    const query = encodeURIComponent(country.name + ' travel landscape');
+    const uRes = await fetch(
+      `https://api.unsplash.com/search/photos?query=${query}&per_page=1&orientation=landscape`,
+      { headers: { 'Authorization': `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` } }
+    );
+    const uData = await uRes.json();
+    if (!uData.results || !uData.results[0])
+      return res.status(404).json({ error: 'Fotoğraf bulunamadı.' });
+
+    const photoUrl = uData.results[0].urls.regular;
+    await db.query('UPDATE countries SET cover_image = ? WHERE id = ?', [photoUrl, id]);
+    res.json({ url: photoUrl, message: 'Fotoğraf güncellendi.' });
+  } catch(e) {
+    res.status(500).json({ error: 'Unsplash hatası: ' + e.message });
+  }
+});
+
 module.exports = router;
 
 // Ülke sil (admin)
