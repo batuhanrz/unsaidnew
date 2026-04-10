@@ -60,7 +60,20 @@ router.get('/stats', authMiddleware, adminOnly, async (req, res) => {
     const [[{ likes }]]     = await db.query('SELECT COUNT(*) AS likes FROM likes');
     const [[{ saves }]]     = await db.query('SELECT COUNT(*) AS saves FROM saves');
 
-    res.json({ countries, cities, users, posts, pending, reported, likes, saves });
+    // En aktif yazarlar
+    const [topAuthors] = await db.query(`
+      SELECT u.id, u.username, u.full_name,
+             COUNT(p.id) AS post_count,
+             COALESCE(SUM(lk.like_count), 0) AS like_count
+      FROM users u
+      LEFT JOIN posts p ON p.author_id = u.id AND p.status = 'published'
+      LEFT JOIN (SELECT post_id, COUNT(*) AS like_count FROM likes GROUP BY post_id) lk ON lk.post_id = p.id
+      GROUP BY u.id
+      ORDER BY post_count DESC
+      LIMIT 10
+    `);
+
+    res.json({ countries, cities, users, posts, pending, reported, likes, saves, topAuthors });
   } catch (err) {
     res.status(500).json({ error: 'İstatistikler yüklenemedi.' });
   }
