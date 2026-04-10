@@ -194,7 +194,7 @@ router.post('/countries/fix-flags', authMiddleware, adminOnly, async (req, res) 
   for (const f of flags) {
     if (!f.name || !f.flag_emoji) continue;
     const [r] = await db.query(
-      'UPDATE countries SET flag_emoji = ? WHERE name = ? AND (flag_emoji IS NULL OR flag_emoji = "")',
+      'UPDATE countries SET flag_emoji = ? WHERE name = ?',
       [f.flag_emoji, f.name]
     );
     if (r.affectedRows > 0) updated++;
