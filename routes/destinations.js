@@ -143,7 +143,31 @@ router.post('/countries/:id/fetch-photo', authMiddleware, adminOnly, async (req,
     return res.status(500).json({ error: 'Unsplash API key yok.' });
 
   try {
-    const query = encodeURIComponent(country.name + ' travel landscape');
+    // TR->EN çeviri haritası
+    const trToEn = {
+      'Hollanda':'Netherlands','Almanya':'Germany','Fransa':'France','İspanya':'Spain',
+      'İtalya':'Italy','Portekiz':'Portugal','Yunanistan':'Greece','Türkiye':'Turkey',
+      'Japonya':'Japan','Çin':'China','Hindistan':'India','Brezilya':'Brazil',
+      'Arjantin':'Argentina','Meksika':'Mexico','Kanada':'Canada','Avustralya':'Australia',
+      'Rusya':'Russia','Polonya':'Poland','Çek Cumhuriyeti':'Czech Republic',
+      'Macaristan':'Hungary','Romanya':'Romania','Bulgaristan':'Bulgaria',
+      'Hırvatistan':'Croatia','İsviçre':'Switzerland','İsveç':'Sweden',
+      'Norveç':'Norway','Danimarka':'Denmark','Finlandiya':'Finland',
+      'Belçika':'Belgium','Avusturya':'Austria','İrlanda':'Ireland',
+      'Mısır':'Egypt','Fas':'Morocco','Güney Afrika':'South Africa',
+      'Tayland':'Thailand','Vietnam':'Vietnam','Endonezya':'Indonesia',
+      'Malezya':'Malaysia','Singapur':'Singapore','Filipinler':'Philippines',
+      'İsrail':'Israel','Ürdün':'Jordan','Birleşik Arap Emirlikleri':'United Arab Emirates',
+      'Suudi Arabistan':'Saudi Arabia','Kosova':'Kosovo','Sırbistan':'Serbia',
+      'Bosna Hersek':'Bosnia and Herzegovina','Karadağ':'Montenegro',
+      'Kuzey Makedonya':'North Macedonia','Arnavutluk':'Albania',
+      'Ukrayna':'Ukraine','Beyaz Rusya':'Belarus','Azerbaycan':'Azerbaijan',
+      'Gürcistan':'Georgia','Ermenistan':'Armenia','Kazakistan':'Kazakhstan',
+      'Peru':'Peru','Kolombiya':'Colombia','Şili':'Chile','Küba':'Cuba',
+      'Yeni Zelanda':'New Zealand','Güney Kore':'South Korea','Tayvan':'Taiwan',
+    };
+    const searchName = trToEn[country.name] || country.name;
+    const query = encodeURIComponent(searchName + ' travel landscape');
     const uRes = await fetch(
       `https://api.unsplash.com/search/photos?query=${query}&per_page=1&orientation=landscape`,
       { headers: { 'Authorization': `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` } }

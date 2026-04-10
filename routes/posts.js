@@ -173,6 +173,39 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
       let finalCountryId = post.country_id;
       let finalCityId    = post.city_id;
 
+      // Mevcut ülkenin kapak fotoğrafı yoksa Unsplash'ten çek
+      if (finalCountryId && process.env.UNSPLASH_ACCESS_KEY) {
+        try {
+          const [[country]] = await db.query('SELECT name, cover_image FROM countries WHERE id = ?', [finalCountryId]);
+          if (country && !country.cover_image) {
+            const trToEn = {
+        'Hollanda':'Netherlands','Almanya':'Germany','Fransa':'France','İspanya':'Spain',
+        'İtalya':'Italy','Portekiz':'Portugal','Yunanistan':'Greece','Türkiye':'Turkey',
+        'Japonya':'Japan','Çin':'China','Hindistan':'India','Brezilya':'Brazil',
+        'Meksika':'Mexico','Kanada':'Canada','Avustralya':'Australia','Rusya':'Russia',
+        'Polonya':'Poland','Macaristan':'Hungary','Romanya':'Romania','Bulgaristan':'Bulgaria',
+        'Hırvatistan':'Croatia','İsviçre':'Switzerland','İsveç':'Sweden','Norveç':'Norway',
+        'Danimarka':'Denmark','Finlandiya':'Finland','Belçika':'Belgium','Avusturya':'Austria',
+        'Mısır':'Egypt','Fas':'Morocco','Tayland':'Thailand','Vietnam':'Vietnam',
+        'Endonezya':'Indonesia','Singapur':'Singapore','İsrail':'Israel',
+        'Birleşik Arap Emirlikleri':'United Arab Emirates','Güney Kore':'South Korea',
+        'Yeni Zelanda':'New Zealand','Arjantin':'Argentina','Kolombiya':'Colombia',
+        'Kosova':'Kosovo','Sırbistan':'Serbia','Ukrayna':'Ukraine',
+      };
+            const _searchName2 = trToEn[country.name] || country.name;
+            const uRes = await fetch(
+              `https://api.unsplash.com/search/photos?query=${encodeURIComponent(_searchName2 + ' travel landscape')}&per_page=1&orientation=landscape`,
+              { headers: { 'Authorization': `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` } }
+            );
+            const uData = await uRes.json();
+            if (uData.results && uData.results[0]) {
+              await db.query('UPDATE countries SET cover_image = ? WHERE id = ?',
+                [uData.results[0].urls.regular, finalCountryId]);
+            }
+          }
+        } catch(e) {}
+      }
+
       // Ülke yoksa ekle
       if (!finalCountryId && freeCountry) {
         const slug = freeCountry.toLowerCase()
@@ -187,8 +220,23 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
           let coverImage = null;
           if (process.env.UNSPLASH_ACCESS_KEY) {
             try {
+              const trToEn = {
+        'Hollanda':'Netherlands','Almanya':'Germany','Fransa':'France','İspanya':'Spain',
+        'İtalya':'Italy','Portekiz':'Portugal','Yunanistan':'Greece','Türkiye':'Turkey',
+        'Japonya':'Japan','Çin':'China','Hindistan':'India','Brezilya':'Brazil',
+        'Meksika':'Mexico','Kanada':'Canada','Avustralya':'Australia','Rusya':'Russia',
+        'Polonya':'Poland','Macaristan':'Hungary','Romanya':'Romania','Bulgaristan':'Bulgaria',
+        'Hırvatistan':'Croatia','İsviçre':'Switzerland','İsveç':'Sweden','Norveç':'Norway',
+        'Danimarka':'Denmark','Finlandiya':'Finland','Belçika':'Belgium','Avusturya':'Austria',
+        'Mısır':'Egypt','Fas':'Morocco','Tayland':'Thailand','Vietnam':'Vietnam',
+        'Endonezya':'Indonesia','Singapur':'Singapore','İsrail':'Israel',
+        'Birleşik Arap Emirlikleri':'United Arab Emirates','Güney Kore':'South Korea',
+        'Yeni Zelanda':'New Zealand','Arjantin':'Argentina','Kolombiya':'Colombia',
+        'Kosova':'Kosovo','Sırbistan':'Serbia','Ukrayna':'Ukraine',
+      };
+              const _searchName1 = trToEn[freeCountry] || freeCountry;
               const uRes = await fetch(
-                `https://api.unsplash.com/search/photos?query=${encodeURIComponent(freeCountry + ' travel landscape')}&per_page=1&orientation=landscape`,
+                `https://api.unsplash.com/search/photos?query=${encodeURIComponent(_searchName1 + ' travel landscape')}&per_page=1&orientation=landscape`,
                 { headers: { 'Authorization': `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` } }
               );
               const uData = await uRes.json();
