@@ -85,7 +85,7 @@ router.get('/:slug', async (req, res) => {
 router.post('/', authMiddleware, async (req, res) => {
   const {
     title, content, excerpt, cover_image, country_id, city_id,
-    free_country, free_city,
+    free_country, free_city, free_flag,
     venue_name, category, price, unsaid_note, visit_type, is_owner
   } = req.body;
 
@@ -244,8 +244,8 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
             } catch(e) {}
           }
           const [r] = await db.query(
-            'INSERT INTO countries (name, slug, cover_image, is_active) VALUES (?, ?, ?, 1)',
-            [freeCountry, slug, coverImage]
+            'INSERT INTO countries (name, slug, flag_emoji, cover_image, is_active) VALUES (?, ?, ?, ?, 1)',
+            [freeCountry, slug, free_flag||null, coverImage]
           );
           finalCountryId = r.insertId;
         }

@@ -184,6 +184,24 @@ router.post('/countries/:id/fetch-photo', authMiddleware, adminOnly, async (req,
   }
 });
 
+
+// Tüm ülkelerin bayraklarını güncelle (admin - tek seferlik)
+router.post('/countries/fix-flags', authMiddleware, adminOnly, async (req, res) => {
+  const { flags } = req.body; // [{name, flag_emoji}]
+  if (!flags || !flags.length) return res.status(400).json({ error: 'flags gerekli.' });
+  
+  let updated = 0;
+  for (const f of flags) {
+    if (!f.name || !f.flag_emoji) continue;
+    const [r] = await db.query(
+      'UPDATE countries SET flag_emoji = ? WHERE name = ? AND (flag_emoji IS NULL OR flag_emoji = "")',
+      [f.flag_emoji, f.name]
+    );
+    if (r.affectedRows > 0) updated++;
+  }
+  res.json({ message: `${updated} ülkenin bayrağı güncellendi.` });
+});
+
 module.exports = router;
 
 // Ülke sil (admin)
