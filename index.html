@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unsaid — Seyahat Rehberi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #0f0e0d;
+      --paper: #f7f5f0;
+      --stone: #c8c2b4;
+      --sand: #e8e2d6;
+      --accent: #b85c38;
+      --accent-light: #d4784e;
+      --muted: #8a8479;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 28px 60px;
+      mix-blend-mode: multiply;
+    }
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem; font-weight: 300; letter-spacing: 0.04em;
+      color: var(--ink); text-decoration: none;
+    }
+    .nav-logo span { font-style: italic; color: var(--accent); }
+    .nav-links { display: flex; gap: 36px; list-style: none; }
+    .nav-links a {
+      font-size: 0.78rem; font-weight: 400; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--ink); text-decoration: none;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: -3px; left: 0;
+      width: 0; height: 1px; background: var(--accent);
+      transition: width 0.3s ease;
+    }
+    .nav-links a:hover::after { width: 100%; }
+    .nav-cta {
+      font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 10px 24px; border: 1px solid var(--ink);
+      background: transparent; color: var(--ink);
+      text-decoration: none; transition: all 0.3s ease;
+    }
+    .nav-cta:hover { background: var(--ink); color: var(--paper); }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-left {
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 0 60px 80px;
+      position: relative; z-index: 2;
+    }
+    .hero-eyebrow {
+      font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 24px;
+      display: flex; align-items: center; gap: 12px;
+      opacity: 0; animation: fadeUp 0.8s ease 0.3s forwards;
+    }
+    .hero-eyebrow::before {
+      content: ''; display: block; width: 40px; height: 1px; background: var(--stone);
+    }
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(4rem, 7vw, 7rem);
+      font-weight: 300; line-height: 0.92;
+      letter-spacing: -0.02em;
+      opacity: 0; animation: fadeUp 0.9s ease 0.5s forwards;
+    }
+    .hero-title em {
+      font-style: italic; color: var(--accent);
+      display: block;
+    }
+    .hero-sub {
+      margin-top: 32px; max-width: 380px;
+      font-size: 0.95rem; font-weight: 300; line-height: 1.7;
+      color: var(--muted);
+      opacity: 0; animation: fadeUp 0.9s ease 0.7s forwards;
+    }
+    .hero-actions {
+      margin-top: 48px; display: flex; align-items: center; gap: 32px;
+      opacity: 0; animation: fadeUp 0.9s ease 0.9s forwards;
+    }
+    .btn-primary {
+      background: var(--accent); color: #fff;
+      padding: 16px 40px; font-size: 0.82rem;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      text-decoration: none; transition: background 0.3s, transform 0.3s;
+      display: inline-block;
+    }
+    .btn-primary:hover { background: var(--accent-light); transform: translateY(-2px); }
+    .btn-ghost {
+      font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--ink); text-decoration: none;
+      display: flex; align-items: center; gap: 8px;
+      transition: gap 0.3s;
+    }
+    .btn-ghost:hover { gap: 16px; }
+    .btn-ghost .arrow { font-size: 1.1rem; }
+
+    .hero-right {
+      position: relative; overflow: hidden;
+    }
+    .hero-img-wrap {
+      position: absolute; inset: 60px 0 0 40px;
+      opacity: 0; animation: fadeIn 1.2s ease 0.4s forwards;
+    }
+    .hero-img-wrap img {
+      width: 100%; height: 100%; object-fit: cover;
+      filter: saturate(0.85);
+    }
+    .hero-img-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(247,245,240,0.15) 0%, transparent 60%);
+    }
+    .hero-counter {
+      position: absolute; bottom: 80px; right: 40px;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+      opacity: 0; animation: fadeUp 0.8s ease 1.2s forwards;
+    }
+    .hero-counter .num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 4rem; font-weight: 300; line-height: 1;
+      color: var(--paper);
+    }
+    .hero-counter .label {
+      font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase;
+      color: rgba(247,245,240,0.7);
+    }
+
+    /* floating tag */
+    .hero-tag {
+      position: absolute; top: 120px; right: -20px;
+      background: var(--paper);
+      padding: 16px 24px;
+      display: flex; flex-direction: column; gap: 4px;
+      box-shadow: 0 8px 40px rgba(15,14,13,0.12);
+      opacity: 0; animation: slideLeft 0.8s ease 1.4s forwards;
+      z-index: 10;
+    }
+    .hero-tag .tag-loc {
+      font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .hero-tag .tag-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem; font-weight: 400;
+    }
+    .hero-tag .tag-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent); margin-top: 2px;
+    }
+
+    /* scroll indicator */
+    .scroll-hint {
+      position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--muted);
+      opacity: 0; animation: fadeIn 1s ease 1.8s forwards;
+    }
+    .scroll-line {
+      width: 1px; height: 48px; background: var(--stone);
+      position: relative; overflow: hidden;
+    }
+    .scroll-line::after {
+      content: ''; position: absolute;
+      top: -100%; left: 0; width: 100%; height: 100%;
+      background: var(--accent);
+      animation: scrollDown 1.8s ease infinite 2s;
+    }
+
+    /* ─── MARQUEE ─── */
+    .marquee-section {
+      padding: 20px 0;
+      border-top: 1px solid var(--sand);
+      border-bottom: 1px solid var(--sand);
+      overflow: hidden;
+      background: var(--paper);
+    }
+    .marquee-track {
+      display: flex; gap: 48px;
+      animation: marquee 20s linear infinite;
+      white-space: nowrap;
+    }
+    .marquee-item {
+      display: flex; align-items: center; gap: 16px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem; font-style: italic;
+      color: var(--muted); flex-shrink: 0;
+    }
+    .marquee-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+
+    /* ─── COUNTRIES GRID ─── */
+    .section { padding: 120px 60px; }
+    .section-header {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      margin-bottom: 64px;
+    }
+    .section-eyebrow {
+      font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 12px;
+    }
+    .section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.5rem, 4vw, 3.8rem);
+      font-weight: 300; line-height: 1;
+    }
+    .section-title em { font-style: italic; }
+    .see-all {
+      font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--ink); text-decoration: none;
+      display: flex; align-items: center; gap: 8px;
+      padding-bottom: 20px;
+      transition: gap 0.3s;
+    }
+    .see-all:hover { gap: 16px; }
+
+    .countries-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: auto;
+      gap: 20px;
+    }
+    .country-card {
+      position: relative; overflow: hidden;
+      background: var(--sand);
+    }
+    .country-card:nth-child(1) { grid-column: span 5; grid-row: span 2; aspect-ratio: auto; }
+    .country-card:nth-child(2) { grid-column: span 4; }
+    .country-card:nth-child(3) { grid-column: span 3; }
+    .country-card:nth-child(4) { grid-column: span 4; }
+    .country-card:nth-child(5) { grid-column: span 3; }
+
+    .card-img {
+      width: 100%; height: 100%; min-height: 220px;
+      object-fit: cover; display: block;
+      filter: saturate(0.8);
+      transition: transform 0.7s ease, filter 0.5s ease;
+    }
+    .country-card:nth-child(1) .card-img { min-height: 460px; }
+    .country-card:hover .card-img { transform: scale(1.05); filter: saturate(1); }
+
+    .card-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(15,14,13,0.75) 0%, transparent 55%);
+      transition: opacity 0.4s;
+    }
+    .card-content {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 28px;
+    }
+    .card-flag {
+      font-size: 1.5rem; margin-bottom: 8px; display: block;
+    }
+    .card-country {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem; font-weight: 400; color: #fff; line-height: 1;
+    }
+    .card-cities {
+      font-size: 0.75rem; color: rgba(255,255,255,0.65);
+      letter-spacing: 0.08em; text-transform: uppercase;
+      margin-top: 6px;
+    }
+    .card-tag {
+      position: absolute; top: 20px; right: 20px;
+      background: var(--accent); color: #fff;
+      font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 5px 12px;
+      opacity: 0; transform: translateY(-8px);
+      transition: all 0.3s ease;
+    }
+    .country-card:hover .card-tag { opacity: 1; transform: translateY(0); }
+
+    /* ─── TIPS STRIP ─── */
+    .tips-section {
+      padding: 100px 60px;
+      background: var(--ink);
+      position: relative; overflow: hidden;
+    }
+    .tips-section::before {
+      content: 'İPUÇLARI';
+      position: absolute; top: -20px; left: -10px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 14rem; font-weight: 600;
+      color: rgba(255,255,255,0.03);
+      letter-spacing: -0.04em;
+      pointer-events: none; white-space: nowrap;
+    }
+    .tips-header .section-eyebrow { color: var(--accent-light); }
+    .tips-header .section-title { color: var(--paper); }
+    .tips-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 2px; margin-top: 60px;
+    }
+    .tip-item {
+      padding: 40px 36px;
+      border: 1px solid rgba(255,255,255,0.07);
+      position: relative; overflow: hidden;
+      transition: background 0.4s;
+    }
+    .tip-item:hover { background: rgba(255,255,255,0.04); }
+    .tip-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3.5rem; font-weight: 300;
+      color: rgba(255,255,255,0.08); line-height: 1;
+      margin-bottom: 20px;
+    }
+    .tip-icon { font-size: 1.6rem; margin-bottom: 16px; display: block; }
+    .tip-title {
+      font-size: 0.95rem; font-weight: 500;
+      color: var(--paper); margin-bottom: 12px;
+    }
+    .tip-text {
+      font-size: 0.85rem; font-weight: 300; line-height: 1.7;
+      color: rgba(247,245,240,0.5);
+    }
+    .tip-country {
+      margin-top: 20px; font-size: 0.7rem;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--accent-light); display: flex; align-items: center; gap: 8px;
+    }
+    .tip-country::before { content: ''; display: block; width: 24px; height: 1px; background: var(--accent); }
+
+    /* ─── BLOG PREVIEW ─── */
+    .blog-section { padding: 120px 60px; }
+    .posts-list { display: flex; flex-direction: column; gap: 0; margin-top: 60px; }
+    .post-item {
+      display: grid; grid-template-columns: 80px 1fr auto;
+      align-items: center; gap: 40px;
+      padding: 32px 0;
+      border-bottom: 1px solid var(--sand);
+      text-decoration: none; color: var(--ink);
+      transition: padding-left 0.3s ease;
+      position: relative;
+    }
+    .post-item::before {
+      content: ''; position: absolute; left: -60px; top: 0; bottom: 0;
+      width: 3px; background: var(--accent);
+      transform: scaleY(0); transition: transform 0.3s ease;
+    }
+    .post-item:hover { padding-left: 16px; }
+    .post-item:hover::before { transform: scaleY(1); }
+    .post-date {
+      font-size: 0.75rem; color: var(--muted);
+      text-align: center; line-height: 1.3;
+    }
+    .post-date .day {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem; font-weight: 300; display: block;
+    }
+    .post-meta { display: flex; flex-direction: column; gap: 6px; }
+    .post-tag {
+      font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--accent);
+    }
+    .post-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem; font-weight: 400; line-height: 1.2;
+    }
+    .post-excerpt {
+      font-size: 0.85rem; color: var(--muted); font-weight: 300; line-height: 1.5;
+    }
+    .post-arrow {
+      font-size: 1.4rem; color: var(--stone);
+      transition: color 0.3s, transform 0.3s;
+    }
+    .post-item:hover .post-arrow { color: var(--accent); transform: translateX(6px); }
+
+    /* ─── STATS ─── */
+    .stats-section {
+      padding: 80px 60px;
+      border-top: 1px solid var(--sand);
+      border-bottom: 1px solid var(--sand);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      text-align: center;
+    }
+    .stat-item { padding: 20px; }
+    .stat-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 4rem; font-weight: 300; line-height: 1;
+      display: block; margin-bottom: 8px;
+    }
+    .stat-label {
+      font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      padding: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid var(--sand);
+    }
+    .footer-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.3rem; font-weight: 300;
+    }
+    .footer-logo span { font-style: italic; color: var(--accent); }
+    .footer-links { display: flex; gap: 32px; }
+    .footer-links a {
+      font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); text-decoration: none; transition: color 0.3s;
+    }
+    .footer-links a:hover { color: var(--ink); }
+    .footer-copy { font-size: 0.75rem; color: var(--stone); }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes slideLeft {
+      from { opacity: 0; transform: translateX(30px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes scrollDown {
+      0%   { top: -100%; }
+      100% { top: 100%; }
+    }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    /* ─── RESPONSIVE ─── */
+    .hamburger { display:none; flex-direction:column; gap:5px; cursor:pointer; background:none; border:none; padding:8px; }
+    .hamburger span { display:block; width:24px; height:2px; background:var(--ink); transition:all 0.3s; }
+    .nav-mobile { display:none; position:fixed; inset:0; background:var(--paper); z-index:4000; flex-direction:column; align-items:center; justify-content:center; gap:32px; }
+    .nav-mobile.open { display:flex; }
+    .nav-mobile a { font-size:24px; color:var(--ink); text-decoration:none; letter-spacing:.05em; }
+    .nav-mobile a:hover { color:var(--accent); }
+
+    @media (max-width: 900px) {
+      nav { padding: 20px 24px; }
+      .nav-links { display: none; }
+      .hamburger { display: flex; }
+      .nav-cta { 
+        display: block !important;
+        padding: 8px 16px;
+        font-size: 12px;
+      }
+      .hero { grid-template-columns: 1fr; min-height: auto; }
+      .hero-left { padding: 140px 24px 60px; }
+      .hero-right { height: 55vw; }
+      .hero-img-wrap { inset: 0; }
+      .section { padding: 80px 24px; }
+      .countries-grid { grid-template-columns: 1fr 1fr; }
+      .country-card { grid-column: span 1 !important; grid-row: span 1 !important; }
+      .tips-grid { grid-template-columns: 1fr; }
+      .stats-section { grid-template-columns: 1fr 1fr; }
+      footer { flex-direction: column; gap: 24px; text-align: center; }
+    }
+  .search-result-item { cursor:pointer; padding:10px 14px; border-radius:4px; }
+.search-result-item:hover { background:#f0ece4; }
+</style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-logo">Un<span>said</span></a>
+    <ul class="nav-links">
+      <li><a href="#ulkeler">Ülkeler</a></li>
+      <li><a href="#ipuclari">İpuçları</a></li>
+      <li><a href="#blog">Blog</a>
+      <li><a href="#" onclick="openWriteModal(); return false;" style="color:#c84b2f;font-weight:600;">✍️ Yazı Yaz</a></li></li>
+      <li><a href="#hakkinda">Hakkında</a></li>
+    </ul>
+    <button onclick="toggleSearch()" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--ink);padding:8px;margin-right:4px;" title="Ara">🔍</button>
+    <button id="langToggle" onclick="toggleLang()" style="background:none;border:1px solid var(--stone);border-radius:100px;padding:4px 12px;cursor:pointer;font-size:12px;font-weight:600;color:var(--ink);margin-right:8px;letter-spacing:.06em;">TR</button>
+    <a href="#" class="nav-cta" id="navCta" onclick="openModal('login');return false;">Giriş Yap</a>
+    <button class="hamburger" onclick="toggleMobileMenu()" aria-label="Menü">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- MOBİL MENÜ -->
+  <div class="nav-mobile" id="mobileMenu">
+    <button onclick="toggleMobileMenu()" style="position:absolute;top:24px;right:24px;background:none;border:none;font-size:28px;cursor:pointer;color:var(--ink);">×</button>
+    <a href="#ulkeler" onclick="toggleMobileMenu()">Ülkeler</a>
+    <a href="#ipuclari" onclick="toggleMobileMenu()">İpuçları</a>
+    <a href="#blog" onclick="toggleMobileMenu()">Blog</a>
+    <a href="#" onclick="toggleMobileMenu();openWriteModal();return false;" style="color:var(--accent);">✍️ Yazı Yaz</a>
+    <a href="#hakkinda" onclick="toggleMobileMenu()">Hakkında</a>
+    <a href="#" onclick="toggleMobileMenu();openModal('login');return false;" style="background:var(--ink);color:var(--paper);padding:12px 32px;border-radius:2px;">Giriş Yap</a>
+  </div>
+  <!-- ARAMA KUTUSU -->
+  <div id="searchBar" style="display:none;position:fixed;top:0;left:0;right:0;z-index:5000;background:var(--paper);border-bottom:2px solid var(--accent);padding:16px 40px;box-shadow:0 4px 20px rgba(0,0,0,0.1);">
+    <div style="max-width:700px;margin:0 auto;display:flex;gap:12px;align-items:center;">
+      <input id="searchInput" type="text" placeholder="Ülke, şehir veya yazı ara..." autofocus
+        oninput="doSearch(this.value)"
+        style="flex:1;padding:12px 16px;border:1px solid var(--sand);background:#fff;font-size:15px;border-radius:4px;outline:none;font-family:inherit;">
+      <button onclick="toggleSearch()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#888;">×</button>
+    </div>
+    <div id="searchResults" style="max-width:700px;margin:12px auto 0;"></div>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-left">
+      <p class="hero-eyebrow">Gezgin Rehberi</p>
+      <h1 class="hero-title">
+        Dünyanın<br />
+        <em>her köşesinde</em><br />
+        bir hikâye.
+      </h1>
+      <p class="hero-sub">
+        Gezdiğim ülkeler, şehirler ve oradan öğrendiklerim. 
+        Kendi deneyimlerinizi de paylaşın, birlikte büyüyelim.
+      </p>
+      <div class="hero-actions">
+        <a href="#ulkeler" class="btn-primary">Keşfet</a>
+        <a href="#blog" class="btn-ghost">Son yazılar <span class="arrow">→</span></a>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-img-wrap">
+        <img src="https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=900&q=80" alt="Paris" />
+        <div class="hero-img-overlay"></div>
+      </div>
+      <div class="hero-counter">
+        <span class="num">24</span>
+        <span class="label">Ülke</span>
+      </div>
+      <div class="hero-tag">
+        <span class="tag-loc">📍 Son ziyaret</span>
+        <span class="tag-name">Paris, Fransa</span>
+        <span class="tag-dot"></span>
+      </div>
+    </div>
+    <div class="scroll-hint">
+      <div class="scroll-line"></div>
+      Scroll
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee-section">
+    <div class="marquee-track">
+      <span class="marquee-item"><span class="marquee-dot"></span>Almanya</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Fransa</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>İtalya</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>İspanya</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Japonya</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Tayland</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Portekiz</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Hollanda</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Almanya</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Fransa</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>İtalya</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>İspanya</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Japonya</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Tayland</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Portekiz</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Hollanda</span>
+    </div>
+  </div>
+
+  <!-- COUNTRIES -->
+  <section class="section" id="ulkeler">
+    <div class="section-header">
+      <div>
+        <p class="section-eyebrow">Keşfedilen</p>
+        <h2 class="section-title">Ülkeler &<br /><em>Şehirler</em></h2>
+      </div>
+      <a href="/ulkeler.html" class="see-all">Tümünü Gör →</a>
+    </div>
+    <div class="countries-grid" id="countriesGrid">
+      <!-- API'den yükleniyor -->
+      <div style="grid-column:1/-1;text-align:center;padding:60px;color:#888;">Yükleniyor...</div>
+    </div>
+
+    <!-- ŞEHİRLER PANELİ (ülkeye tıklayınca açılır) -->
+    <div id="citiesPanel" style="display:none;margin-top:32px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <h3 id="citiesPanelTitle" style="font-size:22px;color:#fff;"></h3>
+        <button onclick="closeCitiesPanel()" style="background:none;border:1px solid #333;color:#888;padding:6px 14px;cursor:pointer;border-radius:4px;font-size:13px;">✕ Kapat</button>
+      </div>
+      <div id="citiesList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;"></div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats-section">
+    <div class="stat-item">
+      <span class="stat-num" id="statNumCountries">—</span>
+      <span class="stat-label">Ülke</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num" id="statNumCities">—</span>
+      <span class="stat-label">Şehir</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num" id="statNumPosts">—</span>
+      <span class="stat-label">Blog Yazısı</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num" id="statNumUsers">—</span>
+      <span class="stat-label">Gezgin</span>
+    </div>
+  </div>
+
+  <!-- TIPS -->
+  <section class="tips-section" id="ipuclari">
+    <div class="tips-header section-header" style="margin-bottom:0">
+      <div>
+        <p class="section-eyebrow">Tecrübeden</p>
+        <h2 class="section-title" style="color:var(--paper)">Önemli <em>İpuçları</em></h2>
+      </div>
+    </div>
+    <div class="tips-grid">
+      <div class="tip-item">
+        <div class="tip-num">01</div>
+        <span class="tip-icon">✈️</span>
+        <div class="tip-title">Uçuş Rezervasyonu</div>
+        <div class="tip-text">Salı ve Çarşamba günleri sabah erken saatlerde arama yapın. Fiyatlar hafta sonuna kıyasla %20–40 daha ucuz çıkabiliyor.</div>
+        <div class="tip-country">Genel İpucu</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-num">02</div>
+        <span class="tip-icon">🚂</span>
+        <div class="tip-title">Almanya'da Tren</div>
+        <div class="tip-text">DB (Deutsche Bahn) uygulamasından 3 ay önceden bilet alın. Süper Sparpreis biletleri ile şehirler arası seyahat çok uygun.</div>
+        <div class="tip-country">Almanya</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-num">03</div>
+        <span class="tip-icon">🍜</span>
+        <div class="tip-title">Japonya'da Yemek</div>
+        <div class="tip-text">Konbini dükkanları (7-Eleven, FamilyMart) inanılmaz kalitede ve ucuz yemekler sunuyor. Restoran aramadan önce mutlaka deneyin.</div>
+        <div class="tip-country">Japonya</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-num">04</div>
+        <span class="tip-icon">💳</span>
+        <div class="tip-title">Kart & Para</div>
+        <div class="tip-text">Wise veya Revolut kartı ile döviz kuru sıfır komisyonla kullanın. Japonya ve Almanya'nın bazı bölgelerinde nakit zorunlu.</div>
+        <div class="tip-country">Genel İpucu</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-num">05</div>
+        <span class="tip-icon">🗺️</span>
+        <div class="tip-title">Paris Müzeleri</div>
+        <div class="tip-text">Louvre ve Musée d'Orsay için online bilet şart. Sabah 9'da kapıda olmak yerine ilk seansı çevrimiçi alın, kuyruğu atlayın.</div>
+        <div class="tip-country">Fransa</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-num">06</div>
+        <span class="tip-icon">🏨</span>
+        <div class="tip-title">Konaklama Seçimi</div>
+        <div class="tip-text">Şehir merkezinde küçük butik otel, metro yakını hostel veya apartman kiralama — her bütçe ve tarz için doğru seçim var.</div>
+        <div class="tip-country">Genel İpucu</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BLOG -->
+  <section class="section blog-section" id="blog">
+    <div class="section-header">
+      <div>
+        <p class="section-eyebrow">Güncel</p>
+        <h2 class="section-title">Son <em>Yazılar</em></h2>
+      </div>
+      <a href="#" class="see-all">Tüm Yazılar →</a>
+    </div>
+    <div class="posts-list" id="postsList">
+      <div style="padding:40px;text-align:center;color:#999;">Yazılar yükleniyor...</div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Un<span>said</span></div>
+    <div class="footer-links">
+      <a href="#">Ülkeler</a>
+      <a href="#">Blog</a>
+      <a href="#">İpuçları</a>
+      <a href="#">Kayıt Ol</a>
+    </div>
+    <div class="footer-copy">© 2025 Unsaid</div>
+  </footer>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);align-items:center;justify-content:center;">
+    <div style="background:#faf8f4;width:90%;max-width:420px;padding:48px 40px;position:relative;border-radius:2px;">
+      <button onclick="closeModal()" style="position:absolute;top:16px;right:20px;background:none;border:none;font-size:24px;cursor:pointer;color:#888;">×</button>
+      
+      <!-- Tabs -->
+      <div style="display:flex;gap:0;margin-bottom:32px;border-bottom:1px solid #e8e4de;">
+        <button id="tabLogin" onclick="switchTab('login')" style="flex:1;padding:12px;background:none;border:none;border-bottom:2px solid #c84b2f;font-size:14px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;color:#1a1a1a;">Giriş Yap</button>
+        <button id="tabRegister" onclick="switchTab('register')" style="flex:1;padding:12px;background:none;border:none;border-bottom:2px solid transparent;font-size:14px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;color:#999;">Kayıt Ol</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="formLogin">
+        <input id="loginEmail" type="email" placeholder="E-posta" style="width:100%;padding:14px;border:1px solid #e8e4de;background:#fff;font-size:14px;margin-bottom:12px;box-sizing:border-box;outline:none;border-radius:2px;">
+        <input id="loginPassword" type="password" placeholder="Şifre" style="width:100%;padding:14px;border:1px solid #e8e4de;background:#fff;font-size:14px;margin-bottom:20px;box-sizing:border-box;outline:none;border-radius:2px;">
+        <button onclick="doLogin()" style="width:100%;padding:14px;background:#c84b2f;color:#fff;border:none;font-size:13px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;cursor:pointer;">Giriş Yap</button>
+        <p id="loginMsg" style="text-align:center;margin-top:12px;font-size:13px;color:#c84b2f;display:none;"></p>
+      </div>
+
+      <!-- Register Form -->
+      <div id="formRegister" style="display:none;">
+        <input id="regName" type="text" placeholder="Kullanıcı adı (harf, rakam, _)" style="width:100%;padding:14px;border:1px solid #e8e4de;background:#fff;font-size:14px;margin-bottom:12px;box-sizing:border-box;outline:none;border-radius:2px;">
+        <input id="regEmail" type="email" placeholder="E-posta" style="width:100%;padding:14px;border:1px solid #e8e4de;background:#fff;font-size:14px;margin-bottom:12px;box-sizing:border-box;outline:none;border-radius:2px;">
+        <input id="regPassword" type="password" placeholder="Şifre (min. 8 karakter)" style="width:100%;padding:14px;border:1px solid #e8e4de;background:#fff;font-size:14px;margin-bottom:20px;box-sizing:border-box;outline:none;border-radius:2px;">
+        <button onclick="doRegister()" style="width:100%;padding:14px;background:#c84b2f;color:#fff;border:none;font-size:13px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;cursor:pointer;">Kayıt Ol</button>
+        <p id="regMsg" style="text-align:center;margin-top:12px;font-size:13px;color:#c84b2f;display:none;"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+const API_BASE = "https://patient-vision-production.up.railway.app";
+
+// ── AUTH ──────────────────────────────────────────────────
+// ── DİL SİSTEMİ ──────────────────────────────────────────
+var _lang = localStorage.getItem('lang') || 'tr';
+
+var _i18n = {
+  tr: {
+    navCountries: 'Ülkeler', navTips: 'İpuçları', navBlog: 'Blog',
+    navWrite: '✍️ Yazı Yaz', navAbout: 'Hakkında', navLogin: 'Giriş Yap',
+    navLogout: 'Çıkış Yap', navProfile: 'Profil',
+    heroSlogan: 'Turistlerin değil,', heroSlogan2: 'gerçekten gidenlerin anlattığı yerler.',
+    writeBtn: 'Sen de Yaz →', exploreBtn: 'Keşfet →',
+    sectionCountries: 'Ülkeler & Şehirler', sectionPosts: 'Son Yazılar',
+    allPosts: 'Tüm Yazılar →', searchPlaceholder: 'Ülke, şehir veya yazı ara...',
+    stats1: 'Ülke', stats2: 'Şehir', stats3: 'Yazı', stats4: 'Gezgin'
+  },
+  en: {
+    navCountries: 'Countries', navTips: 'Tips', navBlog: 'Blog',
+    navWrite: '✍️ Write', navAbout: 'About', navLogin: 'Sign In',
+    navLogout: 'Sign Out', navProfile: 'Profile',
+    heroSlogan: 'Places told by those', heroSlogan2: 'who actually went there.',
+    writeBtn: 'Write Yours →', exploreBtn: 'Explore →',
+    sectionCountries: 'Countries & Cities', sectionPosts: 'Latest Posts',
+    allPosts: 'All Posts →', searchPlaceholder: 'Search country, city or post...',
+    stats1: 'Countries', stats2: 'Cities', stats3: 'Posts', stats4: 'Travelers'
+  }
+};
+
+function toggleLang() {
+  _lang = _lang === 'tr' ? 'en' : 'tr';
+  localStorage.setItem('lang', _lang);
+  applyLang();
+}
+
+function applyLang() {
+  var t = _i18n[_lang];
+  var btn = document.getElementById('langToggle');
+  if (btn) btn.textContent = _lang === 'tr' ? 'EN' : 'TR';
+
+  // Nav links
+  var navLinks = document.querySelectorAll('.nav-links a');
+  if (navLinks[0]) navLinks[0].textContent = t.navCountries;
+  if (navLinks[1]) navLinks[1].textContent = t.navTips;
+  if (navLinks[2]) navLinks[2].textContent = t.navBlog;
+  if (navLinks[3]) navLinks[3].innerHTML   = t.navWrite;
+  if (navLinks[4]) navLinks[4].textContent = t.navAbout;
+
+  // Search placeholder
+  var searchInput = document.getElementById('searchInput');
+  if (searchInput) searchInput.placeholder = t.searchPlaceholder;
+
+  // CTA button
+  var cta = document.getElementById('navCta');
+  if (cta) cta.textContent = t.navLogin;
+
+  // Section titles
+  var sectionTitles = document.querySelectorAll('.section-title');
+  if (sectionTitles[0]) sectionTitles[0].innerHTML = _lang === 'tr'
+    ? 'Ülkeler &<br /><em>Şehirler</em>'
+    : 'Countries &<br /><em>Cities</em>';
+  if (sectionTitles[1]) sectionTitles[1].innerHTML = _lang === 'tr'
+    ? 'Son <em>Yazılar</em>'
+    : 'Latest <em>Posts</em>';
+
+  // See all
+  var seeAll = document.querySelector('.see-all');
+  if (seeAll) seeAll.textContent = t.allPosts;
+
+  document.documentElement.lang = _lang;
+}
+
+function openModal(tab) {
+  document.getElementById('authModal').style.display = 'flex';
+  switchTab(tab || 'login');
+}
+function closeModal() {
+  document.getElementById('authModal').style.display = 'none';
+}
+function switchTab(tab) {
+  document.getElementById('formLogin').style.display    = tab === 'login'    ? 'block' : 'none';
+  document.getElementById('formRegister').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('tabLogin').style.borderBottomColor    = tab === 'login'    ? '#c84b2f' : 'transparent';
+  document.getElementById('tabLogin').style.color                = tab === 'login'    ? '#1a1a1a' : '#999';
+  document.getElementById('tabRegister').style.borderBottomColor = tab === 'register' ? '#c84b2f' : 'transparent';
+  document.getElementById('tabRegister').style.color             = tab === 'register' ? '#1a1a1a' : '#999';
+}
+function updateNav() {
+  var user = JSON.parse(localStorage.getItem('user') || 'null');
+  var btn  = document.querySelector('.nav-cta');
+  if (!btn) return;
+  if (user) {
+    btn.textContent = '👤 ' + (user.username || 'Profil');
+    btn.onclick = function() { openProfileModal(); return false; };
+  } else {
+    btn.textContent = 'Giriş Yap';
+    btn.onclick = function() { openModal('login'); return false; };
+  }
+}
+async function doLogin() {
+  const email    = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  const msg      = document.getElementById('loginMsg');
+  msg.style.display = 'none';
+  try {
+    const res  = await fetch(API_BASE + '/api/auth/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email, password})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      closeModal(); updateNav(); location.reload();
+    } else {
+      msg.textContent = data.error || 'Giriş başarısız.';
+      msg.style.display = 'block';
+    }
+  } catch(e) {
+    msg.textContent = 'Bağlantı hatası.'; msg.style.display = 'block';
+  }
+}
+async function doRegister() {
+  const username = document.getElementById('regName').value;
+  const email    = document.getElementById('regEmail').value;
+  const password = document.getElementById('regPassword').value;
+  const msg      = document.getElementById('regMsg');
+  msg.style.display = 'none';
+  try {
+    const res  = await fetch(API_BASE + '/api/auth/register', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, email, password})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      msg.style.color   = '#2a7a4b';
+      msg.textContent   = 'Kayıt başarılı! Giriş yapabilirsiniz.';
+      msg.style.display = 'block';
+      setTimeout(() => switchTab('login'), 1500);
+    } else {
+      msg.textContent = data.error || 'Kayıt başarısız.';
+      msg.style.display = 'block';
+    }
+  } catch(e) {
+    msg.textContent = 'Bağlantı hatası.'; msg.style.display = 'block';
+  }
+}
+
+// ── ÜLKELER ───────────────────────────────────────────────
+async function loadCountries() {
+  var grid = document.getElementById('countriesGrid');
+  if (!grid) return;
+  try {
+    var res  = await fetch(API_BASE + '/api/countries');
+    var data = await res.json();
+    if (!Array.isArray(data) || !data.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;color:#888;">Henüz ulke eklenmemis.</div>';
+      return;
+    }
+    // Her ülkeyi _countriesData dizisine kaydet, onclick index ile çağırsın
+    window._countriesData = data;
+    grid.innerHTML = data.map(function(c, i) {
+      var img = c.cover_image
+        ? '<img class="card-img" src="' + c.cover_image + '" alt="' + c.name + '" style="width:100%;height:100%;object-fit:cover;">'
+        : '<div class="card-img" style="background:linear-gradient(135deg,#2a2a2a,#3a3a3a);min-height:200px;"></div>';
+      var flag   = c.flag_emoji || '';
+      var desc   = c.description ? c.description.substring(0,40) + '...' : 'Kesfetmek icin tikla';
+      var cities = (c.city_count || 0) + ' Sehir';
+      return '<div class="country-card" onclick="openCitiesByIndex(' + i + ')" style="cursor:pointer;">'
+        + img
+        + '<div class="card-overlay"></div>'
+        + '<div class="card-content">'
+        + '<span class="card-flag">' + flag + '</span>'
+        + '<div class="card-country">' + c.name + '</div>'
+        + '<div class="card-cities">' + desc + '</div>'
+        + '</div>'
+        + '<div class="card-tag">' + cities + '</div>'
+      + (c.visit_count ? '<div class="card-tag" style="top:auto;bottom:12px;right:12px;background:rgba(0,0,0,0.5);">👁 ' + c.visit_count + '</div>' : '')
+        + '</div>';
+    }).join('');
+  } catch(e) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;color:#888;">Yuklenemedi.</div>';
+  }
+}
+
+function openCityByIndex(ci) {
+  var city = window._citiesData && window._citiesData[ci];
+  if (!city) return;
+  openCityModal(city.slug);
+}
+
+function openCitiesByIndex(i) {
+  var c = window._countriesData && window._countriesData[i];
+  if (!c) return;
+  openCitiesPanel(c.slug, c.name, c.flag_emoji || '');
+}
+
+async function openCitiesPanel(slug, name, flag) {
+  var panel = document.getElementById('citiesPanel');
+  var title = document.getElementById('citiesPanelTitle');
+  var list  = document.getElementById('citiesList');
+  title.textContent = (flag || '') + '  ' + name + ' — Şehirler';
+  list.innerHTML = '<div style="color:#888;padding:20px;">Yükleniyor...</div>';
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try {
+    var res  = await fetch(API_BASE + '/api/countries/' + slug);
+    var data = await res.json();
+    if (!data.cities || !data.cities.length) {
+      list.innerHTML = '<div style="color:#888;padding:20px;">Bu ülkeye henüz şehir eklenmemiş.</div>';
+      return;
+    }
+    window._citiesData = data.cities;
+    list.innerHTML = data.cities.map(function(city, ci) {
+      return '<div onclick="openCityByIndex(' + ci + ')" '
+        + 'style="background:#fff;border:1px solid #e0dbd4;border-radius:8px;padding:20px;cursor:pointer;">'
+        + '<div style="font-size:16px;font-weight:700;color:#1a1a1a;margin-bottom:6px;">' + city.name + '</div>'
+        + (city.recommended_days ? '<div style="font-size:12px;color:#888;margin-bottom:2px;">📅 ' + city.recommended_days + ' gun onerilir</div>' : '')
+        + (city.daily_budget     ? '<div style="font-size:12px;color:#888;margin-bottom:2px;">💰 ' + city.daily_budget + '</div>' : '')
+        + (city.description      ? '<div style="font-size:13px;color:#666;margin-top:8px;">' + city.description.substring(0,80) + '...</div>' : '')
+        + '<div style="font-size:12px;color:#c84b2f;margin-top:10px;font-weight:600;">Detaylari gor →</div>'
+        + '</div>';
+    }).join('');
+  } catch(e) {
+    list.innerHTML = '<div style="color:#c84b2f;padding:20px;">Yüklenemedi.</div>';
+  }
+}
+
+function closeCitiesPanel() {
+  document.getElementById('citiesPanel').style.display = 'none';
+}
+
+async function openCityModal(slug) {
+  var modal = document.getElementById('cityModal');
+  modal.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+  document.getElementById('cityModalName').textContent    = 'Yükleniyor...';
+  document.getElementById('cityModalCountry').textContent = '';
+  document.getElementById('cityModalFlag').textContent    = '';
+  document.getElementById('cityModalImg').style.display   = 'none';
+  document.getElementById('cityModalDescWrap').style.display   = 'none';
+  document.getElementById('cityModalPostsWrap').style.display  = 'none';
+  document.getElementById('cityModalEmpty').style.display      = 'none';
+  document.getElementById('cityModalDays').style.display       = 'none';
+  document.getElementById('cityModalBudget').style.display     = 'none';
+  document.getElementById('cityModalSeason').style.display     = 'none';
+  try {
+    var res  = await fetch(API_BASE + '/api/cities/' + slug);
+    var city = await res.json();
+    document.getElementById('cityModalName').textContent    = city.name || '';
+    document.getElementById('cityModalCountry').textContent = city.country_name || '';
+    document.getElementById('cityModalFlag').textContent    = city.flag_emoji || '';
+    if (city.cover_image) {
+      var img = document.getElementById('cityModalImg');
+      img.src = city.cover_image;
+      img.style.display = 'block';
+    }
+    if (city.recommended_days) {
+      document.getElementById('cityModalDaysVal').textContent = city.recommended_days + ' Gün';
+      document.getElementById('cityModalDays').style.display  = 'block';
+    }
+    if (city.daily_budget) {
+      document.getElementById('cityModalBudgetVal').textContent = city.daily_budget;
+      document.getElementById('cityModalBudget').style.display  = 'block';
+    }
+    if (city.best_season) {
+      document.getElementById('cityModalSeasonVal').textContent = city.best_season;
+      document.getElementById('cityModalSeason').style.display  = 'block';
+    }
+    if (city.description) {
+      document.getElementById('cityModalDesc').textContent       = city.description;
+      document.getElementById('cityModalDescWrap').style.display = 'block';
+    }
+    if (city.posts && city.posts.length) {
+      window._postsData = window._postsData || [];
+      document.getElementById('cityModalPosts').innerHTML = city.posts.map(function(p) {
+        window._postsData.push(p);
+        var pi = window._postsData.length - 1;
+        return '<div onclick="location.href=\'/yazi.html?slug=' + p.slug + '\'" '
+          + 'style="border-bottom:1px solid #2a2a2a;padding:12px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">'
+          + '<div>'
+          + '<div style="font-weight:600;color:#fff;">' + p.title + '</div>'
+          + '<div style="color:#888;font-size:12px;">' + (p.full_name || p.username || '') + '</div>'
+          + '</div>'
+          + '<span style="color:#c84b2f;font-size:13px;">Oku →</span>'
+          + '</div>';
+      }).join('');
+      document.getElementById('cityModalPostsWrap').style.display = 'block';
+    } else {
+      document.getElementById('cityModalEmpty').style.display = 'block';
+    }
+  } catch(e) {
+    document.getElementById('cityModalName').textContent = 'Yüklenemedi.';
+  }
+}
+
+
+function openPostModal(i) {
+  var p = window._postsData && window._postsData[i];
+  if (!p) return;
+  var tag = p.country_name
+    ? ((p.flag_emoji || '') + ' ' + p.country_name + (p.city_name ? ' · ' + p.city_name : ''))
+    : 'Genel';
+  var date = new Date(p.published_at || p.created_at).toLocaleDateString('tr-TR', {day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('postModalTag').textContent     = tag;
+  document.getElementById('postModalTitle').textContent   = p.title;
+  document.getElementById('postModalMeta').textContent    = date + (p.full_name || p.username ? '  ·  ' + (p.full_name || p.username) : '');
+  document.getElementById('postModalContent').textContent = p.content || p.excerpt || '';
+  document.getElementById('postModal').style.display = 'block';
+  document.body.style.overflow = 'hidden';
+
+  // Beğeni & yorum yükle
+  loadLikes(p.id);
+  loadComments(p.id);
+
+  // Yorum formu - giriş yapılmışsa göster
+  var token = localStorage.getItem('token');
+  document.getElementById('commentForm').style.display       = token ? 'block' : 'none';
+  document.getElementById('commentLoginPrompt').style.display = token ? 'none'  : 'block';
+
+  // Yazar bilgisi
+  document.getElementById('postAuthorLine').textContent = p.full_name || p.username || '';
+}
+
+// ── ARAMA ─────────────────────────────────────────────────
+var _searchTimer = null;
+function toggleMobileMenu() {
+  var menu = document.getElementById('mobileMenu');
+  menu.classList.toggle('open');
+  document.body.style.overflow = menu.classList.contains('open') ? 'hidden' : '';
+}
+
+function toggleSearch() {
+  var bar = document.getElementById('searchBar');
+  var isOpen = bar.style.display !== 'none';
+  bar.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) {
+    document.getElementById('searchInput').focus();
+    document.getElementById('searchResults').innerHTML = '';
+    document.getElementById('searchInput').value = '';
+  }
+}
+function doSearch(q) {
+  clearTimeout(_searchTimer);
+  var results = document.getElementById('searchResults');
+  if (!q || q.length < 2) { results.innerHTML = ''; return; }
+  results.innerHTML = '<div style="color:#8a8479;font-size:13px;padding:8px;">Aranıyor...</div>';
+  _searchTimer = setTimeout(async function() {
+    try {
+      var res  = await fetch(API_BASE + '/api/search?q=' + encodeURIComponent(q));
+      var data = await res.json();
+      var html = '';
+
+      if (data.countries && data.countries.length) {
+        html += '<div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8a8479;margin-bottom:8px;">Ülkeler</div>';
+        html += data.countries.map(function(c, i) {
+          window._searchCountries = window._searchCountries || [];
+          window._searchCountries.push(c);
+          var si = window._searchCountries.length - 1;
+          return '<div onclick="toggleSearch();openCitiesByIndex(' + si + ')" style="padding:10px 14px;cursor:pointer;border-radius:4px;display:flex;align-items:center;gap:10px;" class="search-result-item"><span style="font-size:20px;">' + (c.flag_emoji||'🌍') + '</span><div><div style="font-weight:600;color:#0f0e0d;">' + c.name + '</div><div style="font-size:12px;color:#8a8479;">' + (c.city_count||0) + ' şehir</div></div></div>';
+        }).join('');
+      }
+      if (data.cities && data.cities.length) {
+        html += '<div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8a8479;margin:12px 0 8px;">Şehirler</div>';
+        html += data.cities.map(function(c) {
+          window._searchCities = window._searchCities || [];
+          window._searchCities.push(c);
+          var sci = window._searchCities.length - 1;
+          return '<div onclick="toggleSearch();openCityBySearchIndex(' + sci + ')" style="padding:10px 14px;cursor:pointer;border-radius:4px;display:flex;align-items:center;gap:10px;" class="search-result-item"><span style="font-size:20px;">' + (c.flag_emoji||'📍') + '</span><div><div style="font-weight:600;color:#0f0e0d;">' + c.name + '</div><div style="font-size:12px;color:#8a8479;">' + c.country_name + '</div></div></div>';
+        }).join('');
+      }
+      if (data.posts && data.posts.length) {
+        html += '<div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8a8479;margin:12px 0 8px;">Yazılar</div>';
+        html += data.posts.map(function(p) {
+          window._postsData = window._postsData || [];
+          window._postsData.push(p);
+          var pi = window._postsData.length - 1;
+          return '<div onclick="toggleSearch();openPostModal(' + pi + ')" style="padding:10px 14px;cursor:pointer;border-radius:4px;" class="search-result-item"><div style="font-weight:600;color:#0f0e0d;">' + p.title + '</div><div style="font-size:12px;color:#8a8479;">' + (p.country_name||'') + (p.city_name ? ' · ' + p.city_name : '') + '</div></div>';
+        }).join('');
+      }
+      if (!html) html = '<div style="color:#8a8479;font-size:13px;padding:8px;">Sonuç bulunamadı.</div>';
+      results.innerHTML = html;
+    } catch(e) {
+      results.innerHTML = '<div style="color:#c84b2f;font-size:13px;padding:8px;">Arama başarısız.</div>';
+    }
+  }, 350);
+}
+// ESC ile kapat
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { toggleSearch(); closePostModal(); closeProfileModal(); } });
+
+// ── BEĞENİ ────────────────────────────────────────────────
+var _currentPostId = null;
+async function loadLikes(postId) {
+  _currentPostId = postId;
+  try {
+    var token = localStorage.getItem('token');
+    var headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+    var res  = await fetch(API_BASE + '/api/posts/' + postId + '/likes', { headers: headers });
+    var data = await res.json();
+    document.getElementById('likeCount').textContent = data.count || 0;
+    document.getElementById('likeIcon').textContent  = data.liked ? '❤️' : '🤍';
+    document.getElementById('likeBtn').style.background    = data.liked ? '#fff0ed' : '#faf8f4';
+    document.getElementById('likeBtn').style.borderColor   = data.liked ? '#c84b2f' : '#e8e2d6';
+  } catch(e) {}
+}
+async function toggleLike() {
+  var token = localStorage.getItem('token');
+  if (!token) { closePostModal(); openModal('login'); return; }
+  if (!_currentPostId) return;
+  try {
+    var res  = await fetch(API_BASE + '/api/posts/' + _currentPostId + '/like', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    var data = await res.json();
+    document.getElementById('likeCount').textContent = data.count || 0;
+    document.getElementById('likeIcon').textContent  = data.liked ? '❤️' : '🤍';
+    document.getElementById('likeBtn').style.background  = data.liked ? '#fff0ed' : '#faf8f4';
+    document.getElementById('likeBtn').style.borderColor = data.liked ? '#c84b2f' : '#e8e2d6';
+  } catch(e) {}
+}
+
+// ── YORUMLAR ──────────────────────────────────────────────
+async function loadComments(postId) {
+  var list = document.getElementById('commentsList');
+  try {
+    var res      = await fetch(API_BASE + '/api/posts/' + postId + '/comments');
+    var comments = await res.json();
+    if (!comments.length) {
+      list.innerHTML = '<div style="color:#8a8479;font-size:13px;">Henüz yorum yok. İlk yorumu sen yap!</div>';
+      return;
+    }
+    list.innerHTML = comments.map(function(c) {
+      var name = c.full_name || c.username || 'Anonim';
+      var date = new Date(c.created_at).toLocaleDateString('tr-TR');
+      return '<div style="border-bottom:1px solid #e8e2d6;padding-bottom:16px;">'        + '<div style="display:flex;justify-content:space-between;margin-bottom:6px;">'        + '<span style="font-weight:600;font-size:13px;color:#0f0e0d;">' + name + '</span>'        + '<span style="font-size:11px;color:#8a8479;">' + date + '</span>'        + '</div>'        + '<div style="font-size:14px;color:#2a2828;line-height:1.6;">' + c.content + '</div>'        + '</div>';
+    }).join('');
+  } catch(e) {
+    list.innerHTML = '<div style="color:#8a8479;font-size:13px;">Yorumlar yüklenemedi.</div>';
+  }
+}
+async function submitComment() {
+  var token   = localStorage.getItem('token');
+  if (!token || !_currentPostId) return;
+  var input   = document.getElementById('commentInput');
+  var content = input.value.trim();
+  if (!content) return;
+  try {
+    var res  = await fetch(API_BASE + '/api/posts/' + _currentPostId + '/comments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ content: content })
+    });
+    if (res.ok) {
+      input.value = '';
+      loadComments(_currentPostId);
+    }
+  } catch(e) {}
+}
+
+// ── PROFİL ────────────────────────────────────────────────
+async function openProfileModal() {
+  var token = localStorage.getItem('token');
+  if (!token) { openModal('login'); return; }
+  document.getElementById('profileModal').style.display = 'block';
+  document.body.style.overflow = 'hidden';
+  try {
+    var res  = await fetch(API_BASE + '/api/profile', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    var data = await res.json();
+    document.getElementById('profileName').textContent      = data.full_name || data.username;
+    document.getElementById('profileUsername').textContent  = '@' + data.username;
+    document.getElementById('profileBio').textContent       = data.bio || '';
+    document.getElementById('profilePostCount').textContent = data.posts ? data.posts.length : 0;
+    document.getElementById('profileLikeCount').textContent = data.likeCount || 0;
+    document.getElementById('editName').value = data.full_name || '';
+    document.getElementById('editBio').value  = data.bio || '';
+
+    var posts = data.posts || [];
+    if (!posts.length) {
+      document.getElementById('profilePosts').innerHTML = '<div style="color:#8a8479;font-size:14px;">Henüz yazı göndermedin.</div>';
+    } else {
+      document.getElementById('profilePosts').innerHTML = posts.map(function(p) {
+        var statusColor = p.status === 'published' ? '#2a7a4f' : p.status === 'rejected' ? '#c84b2f' : '#a07020';
+        var statusLabel = p.status === 'published' ? 'Yayında' : p.status === 'rejected' ? 'Reddedildi' : 'Onay Bekliyor';
+        var date = new Date(p.created_at).toLocaleDateString('tr-TR');
+        var loc  = p.country_name ? (p.country_name + (p.city_name ? ' · ' + p.city_name : '')) : '';
+        return '<div style="padding:14px 0;border-bottom:1px solid #e8e2d6;">'          + '<div style="display:flex;justify-content:space-between;align-items:flex-start;">'          + '<div style="font-weight:600;color:#0f0e0d;font-size:15px;">' + p.title + '</div>'          + '<span style="background:' + statusColor + ';color:#fff;padding:2px 8px;border-radius:100px;font-size:10px;white-space:nowrap;margin-left:12px;">' + statusLabel + '</span>'          + '</div>'          + '<div style="font-size:12px;color:#8a8479;margin-top:4px;">' + date + (loc ? '  ·  ' + loc : '') + '</div>'          + '</div>';
+      }).join('');
+    }
+  } catch(e) {
+    document.getElementById('profileName').textContent = 'Yüklenemedi.';
+  }
+}
+function switchProfileTab(tab) {
+  var isPost = tab === 'posts';
+  document.getElementById('profilePosts').style.display = isPost ? 'block' : 'none';
+  document.getElementById('profileSaved').style.display = isPost ? 'none'  : 'block';
+  document.getElementById('tabMyPosts').style.borderBottomColor = isPost ? '#0f0e0d' : 'transparent';
+  document.getElementById('tabMyPosts').style.color             = isPost ? '#0f0e0d' : '#8a8479';
+  document.getElementById('tabSaved').style.borderBottomColor  = isPost ? 'transparent' : '#0f0e0d';
+  document.getElementById('tabSaved').style.color              = isPost ? '#8a8479' : '#0f0e0d';
+  if (!isPost) loadSavedPosts();
+}
+
+async function loadSavedPosts() {
+  var token = localStorage.getItem('token');
+  if (!token) return;
+  var el = document.getElementById('profileSaved');
+  el.innerHTML = '<div style="color:#8a8479;font-size:14px;padding:20px 0;">Yükleniyor...</div>';
+  try {
+    var res  = await fetch(API_BASE + '/api/profile/saved', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    var posts = await res.json();
+    if (!posts.length) {
+      el.innerHTML = '<div style="color:#8a8479;font-size:14px;padding:20px 0;">Henüz kaydettiğin yazı yok.</div>';
+      return;
+    }
+    el.innerHTML = posts.map(function(p) {
+      var loc  = p.country_name ? ((p.flag_emoji || '') + ' ' + p.country_name + (p.city_name ? ' · ' + p.city_name : '')) : '';
+      var date = new Date(p.saved_at).toLocaleDateString('tr-TR');
+      return '<div style="padding:14px 0;border-bottom:1px solid #e8e2d6;">'
+        + '<a href="/yazi.html?slug=' + p.slug + '" onclick="closeProfileModal()" style="font-weight:600;color:#0f0e0d;font-size:15px;text-decoration:none;">' + p.title + '</a>'
+        + '<div style="font-size:12px;color:#8a8479;margin-top:4px;">'
+        + (loc ? loc + '  ·  ' : '') + '🔖 ' + date + ' kaydedildi'
+        + '</div>'
+        + '</div>';
+    }).join('');
+  } catch(e) {
+    el.innerHTML = '<div style="color:#c84b2f;font-size:14px;">Yüklenemedi.</div>';
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  closeProfileModal();
+  updateNav();
+  location.reload();
+}
+
+function closeProfileModal() {
+  document.getElementById('profileModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+async function saveProfile() {
+  var token    = localStorage.getItem('token');
+  var full_name = document.getElementById('editName').value.trim();
+  var bio       = document.getElementById('editBio').value.trim();
+  try {
+    var res = await fetch(API_BASE + '/api/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ full_name, bio })
+    });
+    if (res.ok) {
+      openProfileModal(); // Yenile
+    }
+  } catch(e) {}
+}
+
+// ── updateNav - profil butonu ──────────────────────────────
+
+function closePostModal() {
+  document.getElementById('postModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function closeCityModal() {
+  document.getElementById('cityModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+// ── BLOG YAZILARI ─────────────────────────────────────────
+async function loadPosts() {
+  window._postsData = [];
+  var list = document.getElementById('postsList');
+  if (!list) return;
+  try {
+    var res  = await fetch(API_BASE + '/api/posts?status=published&limit=5');
+    var data = await res.json();
+    var posts = Array.isArray(data) ? data : (data.posts || []);
+    if (!posts.length) {
+      list.innerHTML = '<div style="padding:40px;text-align:center;color:#999;">Henüz yayınlanmış yazı yok.</div>';
+      return;
+    }
+    list.innerHTML = posts.map(function(p) {
+      var date  = new Date(p.published_at || p.created_at);
+      var day   = date.getDate();
+      var month = date.toLocaleDateString('tr-TR', { month: 'short' });
+      var tag   = p.country_name ? ((p.flag_emoji || '') + ' ' + p.country_name + (p.city_name ? ' · ' + p.city_name : '')) : 'Genel';
+      window._postsData.push(p);
+      var pi = window._postsData.length - 1;
+      return '<a href="/yazi.html?slug=' + p.slug + '" class="post-item">'
+        + '<div class="post-date"><span class="day">' + day + '</span>' + month + '</div>'
+        + '<div class="post-meta">'
+        + '<span class="post-tag">' + tag + '</span>'
+        + '<div class="post-title">' + p.title + '</div>'
+        + (p.excerpt ? '<div class="post-excerpt">' + p.excerpt + '</div>' : '')
+        + '</div>'
+        + '<span class="post-arrow">→</span>'
+        + '</a>';
+    }).join('');
+  } catch(e) {
+    list.innerHTML = '<div style="padding:40px;text-align:center;color:#999;">Yazılar yüklenemedi.</div>';
+  }
+}
+
+// ── STATS ─────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    var res   = await fetch(API_BASE + '/api/stats');
+    var stats = await res.json();
+    var set = function(id, val) { var el = document.getElementById(id); if (el && val !== undefined) el.textContent = val; };
+    set('statNumCountries', stats.countries);
+    set('statNumCities',    stats.cities);
+    set('statNumPosts',     stats.posts);
+    set('statNumUsers',     stats.users);
+  } catch(e) {}
+}
+
+// ── YAZI EKLE (giriş yapmış kullanıcı) ───────────────────
+// Dünya ülkeleri - Türkçe isim + bayrak emoji
+// Admin ve kullanıcı formlarında kullanılır
+const WORLD_COUNTRIES = [
+  { code: 'XK', name: 'Kosova', nameEn: 'Kosovo', flag: '🇽🇰' },
+  { code: 'AF', name: 'Afganistan', nameEn: 'Afghanistan', flag: '🇦🇫' },
+  { code: 'AL', name: 'Arnavutluk', nameEn: 'Albania', flag: '🇦🇱' },
+  { code: 'DZ', name: 'Cezayir', nameEn: 'Algeria', flag: '🇩🇿' },
+  { code: 'AD', name: 'Andorra', nameEn: 'Andorra', flag: '🇦🇩' },
+  { code: 'AO', name: 'Angola', nameEn: 'Angola', flag: '🇦🇴' },
+  { code: 'AG', name: 'Antigua ve Barbuda', nameEn: 'Antigua and Barbuda', flag: '🇦🇬' },
+  { code: 'AR', name: 'Arjantin', nameEn: 'Argentina', flag: '🇦🇷' },
+  { code: 'AM', name: 'Ermenistan', nameEn: 'Armenia', flag: '🇦🇲' },
+  { code: 'AU', name: 'Avustralya', nameEn: 'Australia', flag: '🇦🇺' },
+  { code: 'AT', name: 'Avusturya', nameEn: 'Austria', flag: '🇦🇹' },
+  { code: 'AZ', name: 'Azerbaycan', nameEn: 'Azerbaijan', flag: '🇦🇿' },
+  { code: 'BS', name: 'Bahamalar', nameEn: 'Bahamas', flag: '🇧🇸' },
+  { code: 'BH', name: 'Bahreyn', nameEn: 'Bahrain', flag: '🇧🇭' },
+  { code: 'BD', name: 'Bangladeş', nameEn: 'Bangladesh', flag: '🇧🇩' },
+  { code: 'BB', name: 'Barbados', nameEn: 'Barbados', flag: '🇧🇧' },
+  { code: 'BY', name: 'Beyaz Rusya', nameEn: 'Belarus', flag: '🇧🇾' },
+  { code: 'BE', name: 'Belçika', nameEn: 'Belgium', flag: '🇧🇪' },
+  { code: 'BZ', name: 'Belize', nameEn: 'Belize', flag: '🇧🇿' },
+  { code: 'BJ', name: 'Benin', nameEn: 'Benin', flag: '🇧🇯' },
+  { code: 'BT', name: 'Bhutan', nameEn: 'Bhutan', flag: '🇧🇹' },
+  { code: 'BO', name: 'Bolivya', nameEn: 'Bolivia', flag: '🇧🇴' },
+  { code: 'BA', name: 'Bosna Hersek', nameEn: 'Bosnia and Herzegovina', flag: '🇧🇦' },
+  { code: 'BW', name: 'Botsvana', nameEn: 'Botswana', flag: '🇧🇼' },
+  { code: 'BR', name: 'Brezilya', nameEn: 'Brazil', flag: '🇧🇷' },
+  { code: 'BN', name: 'Brunei', nameEn: 'Brunei', flag: '🇧🇳' },
+  { code: 'BG', name: 'Bulgaristan', nameEn: 'Bulgaria', flag: '🇧🇬' },
+  { code: 'BF', name: 'Burkina Faso', nameEn: 'Burkina Faso', flag: '🇧🇫' },
+  { code: 'BI', name: 'Burundi', nameEn: 'Burundi', flag: '🇧🇮' },
+  { code: 'CV', name: 'Cabo Verde', nameEn: 'Cape Verde', flag: '🇨🇻' },
+  { code: 'KH', name: 'Kamboçya', nameEn: 'Cambodia', flag: '🇰🇭' },
+  { code: 'CM', name: 'Kamerun', nameEn: 'Cameroon', flag: '🇨🇲' },
+  { code: 'CA', name: 'Kanada', nameEn: 'Canada', flag: '🇨🇦' },
+  { code: 'CF', name: 'Orta Afrika Cumhuriyeti', nameEn: 'Central African Republic', flag: '🇨🇫' },
+  { code: 'TD', name: 'Çad', nameEn: 'Chad', flag: '🇹🇩' },
+  { code: 'CL', name: 'Şili', nameEn: 'Chile', flag: '🇨🇱' },
+  { code: 'CN', name: 'Çin', nameEn: 'China', flag: '🇨🇳' },
+  { code: 'CO', name: 'Kolombiya', nameEn: 'Colombia', flag: '🇨🇴' },
+  { code: 'KM', name: 'Komorlar', nameEn: 'Comoros', flag: '🇰🇲' },
+  { code: 'CG', name: 'Kongo', nameEn: 'Kongo', flag: '🇨🇬' },
+  { code: 'CR', name: 'Kosta Rika', nameEn: 'Costa Rica', flag: '🇨🇷' },
+  { code: 'HR', name: 'Hırvatistan', nameEn: 'Croatia', flag: '🇭🇷' },
+  { code: 'CU', name: 'Küba', nameEn: 'Cuba', flag: '🇨🇺' },
+  { code: 'CY', name: 'Kıbrıs', nameEn: 'Cyprus', flag: '🇨🇾' },
+  { code: 'CZ', name: 'Çek Cumhuriyeti', nameEn: 'Czech Republic', flag: '🇨🇿' },
+  { code: 'DK', name: 'Danimarka', nameEn: 'Denmark', flag: '🇩🇰' },
+  { code: 'DJ', name: 'Cibuti', nameEn: 'Djibouti', flag: '🇩🇯' },
+  { code: 'DM', name: 'Dominika', nameEn: 'Dominica', flag: '🇩🇲' },
+  { code: 'DO', name: 'Dominik Cumhuriyeti', nameEn: 'Dominican Republic', flag: '🇩🇴' },
+  { code: 'EC', name: 'Ekvador', nameEn: 'Ecuador', flag: '🇪🇨' },
+  { code: 'EG', name: 'Mısır', nameEn: 'Egypt', flag: '🇪🇬' },
+  { code: 'SV', name: 'El Salvador', nameEn: 'El Salvador', flag: '🇸🇻' },
+  { code: 'GQ', name: 'Ekvator Ginesi', nameEn: 'Equatorial Guinea', flag: '🇬🇶' },
+  { code: 'ER', name: 'Eritre', nameEn: 'Eritrea', flag: '🇪🇷' },
+  { code: 'EE', name: 'Estonya', nameEn: 'Estonia', flag: '🇪🇪' },
+  { code: 'SZ', name: 'Esvatini', nameEn: 'Eswatini', flag: '🇸🇿' },
+  { code: 'ET', name: 'Etiyopya', nameEn: 'Ethiopia', flag: '🇪🇹' },
+  { code: 'FJ', name: 'Fiji', nameEn: 'Fiji', flag: '🇫🇯' },
+  { code: 'FI', name: 'Finlandiya', nameEn: 'Finland', flag: '🇫🇮' },
+  { code: 'FR', name: 'Fransa', nameEn: 'France', flag: '🇫🇷' },
+  { code: 'GA', name: 'Gabon', nameEn: 'Gabon', flag: '🇬🇦' },
+  { code: 'GM', name: 'Gambiya', nameEn: 'Gambia', flag: '🇬🇲' },
+  { code: 'GE', name: 'Gürcistan', nameEn: 'Georgia', flag: '🇬🇪' },
+  { code: 'DE', name: 'Almanya', nameEn: 'Germany', flag: '🇩🇪' },
+  { code: 'GH', name: 'Gana', nameEn: 'Ghana', flag: '🇬🇭' },
+  { code: 'GR', name: 'Yunanistan', nameEn: 'Greece', flag: '🇬🇷' },
+  { code: 'GD', name: 'Grenada', nameEn: 'Grenada', flag: '🇬🇩' },
+  { code: 'GT', name: 'Guatemala', nameEn: 'Guatemala', flag: '🇬🇹' },
+  { code: 'GN', name: 'Gine', nameEn: 'Guinea', flag: '🇬🇳' },
+  { code: 'GW', name: 'Gine-Bissau', nameEn: 'Guinea-Bissau', flag: '🇬🇼' },
+  { code: 'GY', name: 'Guyana', nameEn: 'Guyana', flag: '🇬🇾' },
+  { code: 'HT', name: 'Haiti', nameEn: 'Haiti', flag: '🇭🇹' },
+  { code: 'HN', name: 'Honduras', nameEn: 'Honduras', flag: '🇭🇳' },
+  { code: 'HU', name: 'Macaristan', nameEn: 'Hungary', flag: '🇭🇺' },
+  { code: 'IS', name: 'İzlanda', nameEn: 'Iceland', flag: '🇮🇸' },
+  { code: 'IN', name: 'Hindistan', nameEn: 'India', flag: '🇮🇳' },
+  { code: 'ID', name: 'Endonezya', nameEn: 'Indonesia', flag: '🇮🇩' },
+  { code: 'IR', name: 'İran', nameEn: 'Iran', flag: '🇮🇷' },
+  { code: 'IQ', name: 'Irak', nameEn: 'Iraq', flag: '🇮🇶' },
+  { code: 'IE', name: 'İrlanda', nameEn: 'Ireland', flag: '🇮🇪' },
+  { code: 'IL', name: 'İsrail', nameEn: 'Israel', flag: '🇮🇱' },
+  { code: 'IT', name: 'İtalya', nameEn: 'Italy', flag: '🇮🇹' },
+  { code: 'JM', name: 'Jamaika', nameEn: 'Jamaica', flag: '🇯🇲' },
+  { code: 'JP', name: 'Japonya', nameEn: 'Japan', flag: '🇯🇵' },
+  { code: 'JO', name: 'Ürdün', nameEn: 'Jordan', flag: '🇯🇴' },
+  { code: 'KZ', name: 'Kazakistan', nameEn: 'Kazakhstan', flag: '🇰🇿' },
+  { code: 'KE', name: 'Kenya', nameEn: 'Kenya', flag: '🇰🇪' },
+  { code: 'KI', name: 'Kiribati', nameEn: 'Kiribati', flag: '🇰🇮' },
+  { code: 'KP', name: 'Kuzey Kore', nameEn: 'North Korea', flag: '🇰🇵' },
+  { code: 'KR', name: 'Güney Kore', nameEn: 'South Korea', flag: '🇰🇷' },
+  { code: 'KW', name: 'Kuveyt', nameEn: 'Kuwait', flag: '🇰🇼' },
+  { code: 'KG', name: 'Kırgızistan', nameEn: 'Kyrgyzstan', flag: '🇰🇬' },
+  { code: 'LA', name: 'Laos', nameEn: 'Laos', flag: '🇱🇦' },
+  { code: 'LV', name: 'Letonya', nameEn: 'Latvia', flag: '🇱🇻' },
+  { code: 'LB', name: 'Lübnan', nameEn: 'Lebanon', flag: '🇱🇧' },
+  { code: 'LS', name: 'Lesoto', nameEn: 'Lesotho', flag: '🇱🇸' },
+  { code: 'LR', name: 'Liberya', nameEn: 'Liberia', flag: '🇱🇷' },
+  { code: 'LY', name: 'Libya', nameEn: 'Libya', flag: '🇱🇾' },
+  { code: 'LI', name: 'Lihtenştayn', nameEn: 'Lihtenştayn', flag: '🇱🇮' },
+  { code: 'LT', name: 'Litvanya', nameEn: 'Lithuania', flag: '🇱🇹' },
+  { code: 'LU', name: 'Lüksemburg', nameEn: 'Luxembourg', flag: '🇱🇺' },
+  { code: 'MG', name: 'Madagaskar', nameEn: 'Madagascar', flag: '🇲🇬' },
+  { code: 'MW', name: 'Malavi', nameEn: 'Malawi', flag: '🇲🇼' },
+  { code: 'MY', name: 'Malezya', nameEn: 'Malaysia', flag: '🇲🇾' },
+  { code: 'MV', name: 'Maldivler', nameEn: 'Maldives', flag: '🇲🇻' },
+  { code: 'ML', name: 'Mali', nameEn: 'Mali', flag: '🇲🇱' },
+  { code: 'MT', name: 'Malta', nameEn: 'Malta', flag: '🇲🇹' },
+  { code: 'MH', name: 'Marshall Adaları', nameEn: 'Marshall Islands', flag: '🇲🇭' },
+  { code: 'MR', name: 'Moritanya', nameEn: 'Mauritania', flag: '🇲🇷' },
+  { code: 'MU', name: 'Mauritius', nameEn: 'Mauritius', flag: '🇲🇺' },
+  { code: 'MX', name: 'Meksika', nameEn: 'Mexico', flag: '🇲🇽' },
+  { code: 'FM', name: 'Mikronezya', nameEn: 'Micronesia', flag: '🇫🇲' },
+  { code: 'MD', name: 'Moldova', nameEn: 'Moldova', flag: '🇲🇩' },
+  { code: 'MC', name: 'Monako', nameEn: 'Monaco', flag: '🇲🇨' },
+  { code: 'MN', name: 'Moğolistan', nameEn: 'Mongolia', flag: '🇲🇳' },
+  { code: 'ME', name: 'Karadağ', nameEn: 'Montenegro', flag: '🇲🇪' },
+  { code: 'MA', name: 'Fas', nameEn: 'Morocco', flag: '🇲🇦' },
+  { code: 'MZ', name: 'Mozambik', nameEn: 'Mozambique', flag: '🇲🇿' },
+  { code: 'MM', name: 'Myanmar', nameEn: 'Myanmar', flag: '🇲🇲' },
+  { code: 'NA', name: 'Namibya', nameEn: 'Namibia', flag: '🇳🇦' },
+  { code: 'NR', name: 'Nauru', nameEn: 'Nauru', flag: '🇳🇷' },
+  { code: 'NP', name: 'Nepal', nameEn: 'Nepal', flag: '🇳🇵' },
+  { code: 'NL', name: 'Hollanda', nameEn: 'Netherlands', flag: '🇳🇱' },
+  { code: 'NZ', name: 'Yeni Zelanda', nameEn: 'New Zealand', flag: '🇳🇿' },
+  { code: 'NI', name: 'Nikaragua', nameEn: 'Nicaragua', flag: '🇳🇮' },
+  { code: 'NE', name: 'Nijer', nameEn: 'Niger', flag: '🇳🇪' },
+  { code: 'NG', name: 'Nijerya', nameEn: 'Nigeria', flag: '🇳🇬' },
+  { code: 'NO', name: 'Norveç', nameEn: 'Norway', flag: '🇳🇴' },
+  { code: 'OM', name: 'Umman', nameEn: 'Oman', flag: '🇴🇲' },
+  { code: 'PK', name: 'Pakistan', nameEn: 'Pakistan', flag: '🇵🇰' },
+  { code: 'PW', name: 'Palau', nameEn: 'Palau', flag: '🇵🇼' },
+  { code: 'PA', name: 'Panama', nameEn: 'Panama', flag: '🇵🇦' },
+  { code: 'PG', name: 'Papua Yeni Gine', nameEn: 'Papua New Guinea', flag: '🇵🇬' },
+  { code: 'PY', name: 'Paraguay', nameEn: 'Paraguay', flag: '🇵🇾' },
+  { code: 'PE', name: 'Peru', nameEn: 'Peru', flag: '🇵🇪' },
+  { code: 'PH', name: 'Filipinler', nameEn: 'Philippines', flag: '🇵🇭' },
+  { code: 'PL', name: 'Polonya', nameEn: 'Poland', flag: '🇵🇱' },
+  { code: 'PT', name: 'Portekiz', nameEn: 'Portugal', flag: '🇵🇹' },
+  { code: 'QA', name: 'Katar', nameEn: 'Qatar', flag: '🇶🇦' },
+  { code: 'RO', name: 'Romanya', nameEn: 'Romania', flag: '🇷🇴' },
+  { code: 'RU', name: 'Rusya', nameEn: 'Russia', flag: '🇷🇺' },
+  { code: 'RW', name: 'Ruanda', nameEn: 'Rwanda', flag: '🇷🇼' },
+  { code: 'KN', name: 'Saint Kitts ve Nevis', nameEn: 'Saint Kitts and Nevis', flag: '🇰🇳' },
+  { code: 'LC', name: 'Saint Lucia', nameEn: 'Saint Lucia', flag: '🇱🇨' },
+  { code: 'VC', name: 'Saint Vincent ve Grenadinler', nameEn: 'Saint Vincent and the Grenadines', flag: '🇻🇨' },
+  { code: 'WS', name: 'Samoa', nameEn: 'Samoa', flag: '🇼🇸' },
+  { code: 'SM', name: 'San Marino', nameEn: 'San Marino', flag: '🇸🇲' },
+  { code: 'ST', name: 'Sao Tome ve Principe', nameEn: 'Sao Tome and Principe', flag: '🇸🇹' },
+  { code: 'SA', name: 'Suudi Arabistan', nameEn: 'Saudi Arabia', flag: '🇸🇦' },
+  { code: 'SN', name: 'Senegal', nameEn: 'Senegal', flag: '🇸🇳' },
+  { code: 'RS', name: 'Sırbistan', nameEn: 'Serbia', flag: '🇷🇸' },
+  { code: 'SC', name: 'Seyşeller', nameEn: 'Seychelles', flag: '🇸🇨' },
+  { code: 'SL', name: 'Sierra Leone', nameEn: 'Sierra Leone', flag: '🇸🇱' },
+  { code: 'SG', name: 'Singapur', nameEn: 'Singapore', flag: '🇸🇬' },
+  { code: 'SK', name: 'Slovakya', nameEn: 'Slovakia', flag: '🇸🇰' },
+  { code: 'SI', name: 'Slovenya', nameEn: 'Slovenia', flag: '🇸🇮' },
+  { code: 'SB', name: 'Solomon Adaları', nameEn: 'Solomon Islands', flag: '🇸🇧' },
+  { code: 'SO', name: 'Somali', nameEn: 'Somalia', flag: '🇸🇴' },
+  { code: 'ZA', name: 'Güney Afrika', nameEn: 'South Africa', flag: '🇿🇦' },
+  { code: 'SS', name: 'Güney Sudan', nameEn: 'South Sudan', flag: '🇸🇸' },
+  { code: 'ES', name: 'İspanya', nameEn: 'Spain', flag: '🇪🇸' },
+  { code: 'LK', name: 'Sri Lanka', nameEn: 'Sri Lanka', flag: '🇱🇰' },
+  { code: 'SD', name: 'Sudan', nameEn: 'Sudan', flag: '🇸🇩' },
+  { code: 'SR', name: 'Surinam', nameEn: 'Suriname', flag: '🇸🇷' },
+  { code: 'SE', name: 'İsveç', nameEn: 'Sweden', flag: '🇸🇪' },
+  { code: 'CH', name: 'İsviçre', nameEn: 'Switzerland', flag: '🇨🇭' },
+  { code: 'SY', name: 'Suriye', nameEn: 'Syria', flag: '🇸🇾' },
+  { code: 'TW', name: 'Tayvan', nameEn: 'Taiwan', flag: '🇹🇼' },
+  { code: 'TJ', name: 'Tacikistan', nameEn: 'Tajikistan', flag: '🇹🇯' },
+  { code: 'TZ', name: 'Tanzanya', nameEn: 'Tanzania', flag: '🇹🇿' },
+  { code: 'TH', name: 'Tayland', nameEn: 'Thailand', flag: '🇹🇭' },
+  { code: 'TL', name: 'Doğu Timor', nameEn: 'Timor-Leste', flag: '🇹🇱' },
+  { code: 'TG', name: 'Togo', nameEn: 'Togo', flag: '🇹🇬' },
+  { code: 'TO', name: 'Tonga', nameEn: 'Tonga', flag: '🇹🇴' },
+  { code: 'TT', name: 'Trinidad ve Tobago', nameEn: 'Trinidad and Tobago', flag: '🇹🇹' },
+  { code: 'TN', name: 'Tunus', nameEn: 'Tunisia', flag: '🇹🇳' },
+  { code: 'TR', name: 'Türkiye', nameEn: 'Turkey', flag: '🇹🇷' },
+  { code: 'TM', name: 'Türkmenistan', nameEn: 'Turkmenistan', flag: '🇹🇲' },
+  { code: 'TV', name: 'Tuvalu', nameEn: 'Tuvalu', flag: '🇹🇻' },
+  { code: 'UG', name: 'Uganda', nameEn: 'Uganda', flag: '🇺🇬' },
+  { code: 'UA', name: 'Ukrayna', nameEn: 'Ukraine', flag: '🇺🇦' },
+  { code: 'AE', name: 'Birleşik Arap Emirlikleri', nameEn: 'United Arab Emirates', flag: '🇦🇪' },
+  { code: 'GB', name: 'Birleşik Krallık', nameEn: 'United Kingdom', flag: '🇬🇧' },
+  { code: 'US', name: 'Amerika Birleşik Devletleri', nameEn: 'United States', flag: '🇺🇸' },
+  { code: 'UY', name: 'Uruguay', nameEn: 'Uruguay', flag: '🇺🇾' },
+  { code: 'UZ', name: 'Özbekistan', nameEn: 'Uzbekistan', flag: '🇺🇿' },
+  { code: 'VU', name: 'Vanuatu', nameEn: 'Vanuatu', flag: '🇻🇺' },
+  { code: 'VE', name: 'Venezuela', nameEn: 'Venezuela', flag: '🇻🇪' },
+  { code: 'VN', name: 'Vietnam', nameEn: 'Vietnam', flag: '🇻🇳' },
+  { code: 'YE', name: 'Yemen', nameEn: 'Yemen', flag: '🇾🇪' },
+  { code: 'ZM', name: 'Zambiya', nameEn: 'Zambia', flag: '🇿🇲' },
+  { code: 'ZW', name: 'Zimbabve', nameEn: 'Zimbabwe', flag: '🇿🇼' },
+];
+
+
+function trLower(s) {
+  return s.replace(/İ/g,'i').replace(/I/g,'ı').replace(/Ğ/g,'ğ')
+           .replace(/Ü/g,'ü').replace(/Ş/g,'ş').replace(/Ö/g,'ö').replace(/Ç/g,'ç').toLowerCase();
+}
+
+function filterWriteCountries(q) {
+  var dropdown = document.getElementById('writeCountryDropdown');
+  if (!q || q.length < 1) { dropdown.style.display = 'none'; return; }
+  var filtered = WORLD_COUNTRIES.filter(function(c) {
+    return trLower(c.name).includes(trLower(q));
+  }).slice(0, 8);
+  if (!filtered.length) { dropdown.style.display = 'none'; return; }
+  window._writeCountryResults = filtered;
+  dropdown.innerHTML = filtered.map(function(c, i) {
+    return '<div onclick="pickWriteCountry(' + i + ')" '
+      + 'style="padding:8px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;">'
+      + '<span>' + c.flag + '</span><span>' + c.name + '</span></div>';
+  }).join('');
+  dropdown.style.display = 'block';
+}
+
+function pickWriteCountry(i) {
+  var c = window._writeCountryResults && window._writeCountryResults[i];
+  if (!c) return;
+  selectWriteCountry(c);
+}
+
+
+function selectWriteCountry(c) {
+  document.getElementById('writeCountry').value       = '';
+  document.getElementById('writeCountryName').value   = c.name;
+  document.getElementById('writeCountryFlag').value   = c.flag;
+  document.getElementById('writeCountrySearch').value = c.flag + ' ' + c.name;
+  document.getElementById('writeCountryDropdown').style.display = 'none';
+  var sel = document.getElementById('writeCountrySelected');
+  sel.textContent   = '✅ ' + c.flag + ' ' + c.name;
+  sel.style.display = 'block';
+  // Sistemdeki şehirleri yükle (varsa)
+  loadCitiesForWriteByName(c.name);
+}
+
+async function loadCitiesForWriteByName(countryName) {
+  var sel = document.getElementById('writeCity');
+  sel.innerHTML = '<option value="">Yükleniyor...</option>';
+  try {
+    // Önce kendi DB'mizden İngilizce karşılığı bul (CountriesNow İngilizce istiyor)
+    var countryEn = WORLD_COUNTRIES.find(function(c) { return c.name === countryName; });
+    var queryName = countryEn ? countryEn.nameEn || countryName : countryName;
+
+    var res = await fetch('https://countriesnow.space/api/v0.1/countries/cities', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country: queryName })
+    });
+    var data = await res.json();
+
+    if (data.error || !data.data || !data.data.length) {
+      sel.innerHTML = '<option value="">Şehir bulunamadı — aşağıya yaz</option>';
+      return;
+    }
+
+    var cities = data.data.sort();
+    sel.innerHTML = '<option value="">-- Şehir seç --</option>'
+      + cities.map(function(city) {
+          return '<option value="">' + city + '</option>';
+        }).join('');
+
+    // Seçilince free_city'e yaz (DB'de olmayabilir)
+    sel.onchange = function() {
+      var freecity = document.getElementById('writeFreecity');
+      if (this.value === '' && this.options[this.selectedIndex].text !== '-- Şehir seç --') {
+        freecity.value = this.options[this.selectedIndex].text;
+      } else if (this.value === '') {
+        freecity.value = '';
+      }
+    };
+  } catch(e) {
+    sel.innerHTML = '<option value="">Şehir yüklenemedi — aşağıya yaz</option>';
+  }
+}
+
+function switchWriteTab(tab) {} // eski fonksiyon - artık kullanılmıyor
+
+var _writePhotos = [];
+
+function previewWritePhotos(input) {
+  _writePhotos = Array.from(input.files);
+  var preview = document.getElementById('writePhotoPreview');
+  preview.innerHTML = _writePhotos.map(function(f, i) {
+    var url = URL.createObjectURL(f);
+    return '<div style="position:relative;width:80px;height:60px;border-radius:4px;overflow:hidden;">'
+      + '<img src="' + url + '" style="width:100%;height:100%;object-fit:cover;">'
+      + '<button onclick="removeWritePhoto(' + i + ')" style="position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.6);border:none;color:#fff;width:18px;height:18px;border-radius:50%;cursor:pointer;font-size:12px;padding:0;">x</button>'
+      + '</div>';
+  }).join('');
+}
+
+function removeWritePhoto(i) {
+  _writePhotos.splice(i, 1);
+  var dt = new DataTransfer();
+  _writePhotos.forEach(function(f) { dt.items.add(f); });
+  document.getElementById('writePhotoInput').files = dt.files;
+  previewWritePhotos({ files: dt.files });
+}
+
+async function uploadWritePhotos(postId, token) {
+  if (!_writePhotos.length) return;
+  var uploaded = [];
+  for (var i = 0; i < _writePhotos.length; i++) {
+    var fd = new FormData();
+    fd.append('image', _writePhotos[i]);
+    try {
+      var r = await fetch(API_BASE + '/api/upload', {
+        method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: fd
+      });
+      var d = await r.json();
+      if (d.url) uploaded.push({ url: d.url, public_id: d.public_id || '' });
+    } catch(e) {}
+  }
+  if (uploaded.length) {
+    await fetch(API_BASE + '/api/posts/' + postId + '/photos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ photos: uploaded })
+    });
+  }
+  _writePhotos = [];
+  document.getElementById('writePhotoPreview').innerHTML = '';
+}
+
+function setVisitType(val) {
+  document.getElementById('visitTypeInput').value = val;
+  var active   = { background:'#fff9f7', border:'2px solid #c84b2f' };
+  var inactive = { background:'#fff',    border:'1px solid #e0dbd4' };
+  var v = val === 'visitor';
+  Object.assign(document.getElementById('lblVisitor').style, v ? active : inactive);
+  Object.assign(document.getElementById('lblLocal').style,   v ? inactive : active);
+}
+
+function openWriteModal() {
+  var user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (!user) { openModal('login'); return; }
+  document.getElementById('writeModal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  loadCountriesForWrite();
+  switchWriteTab('list');
+}
+
+function closeWriteModal() {
+  document.getElementById('writeModal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+async function loadCountriesForWrite() {
+  var sel = document.getElementById('writeCountry');
+  if (!sel) return;
+  try {
+    var res  = await fetch(API_BASE + '/api/countries');
+    var data = await res.json();
+    sel.innerHTML = '<option value="">-- Ülke seç (opsiyonel) --</option>'
+      + data.map(function(c) {
+          return '<option value="' + c.id + '">' + (c.flag_emoji || '') + ' ' + c.name + '</option>';
+        }).join('');
+    sel.onchange = function() { loadCitiesForWrite(this.value); };
+  } catch(e) {}
+}
+
+async function loadCitiesForWrite(countryId) {
+  var sel = document.getElementById('writeCity');
+  if (!sel) return;
+  if (!countryId) { sel.innerHTML = '<option value="">-- Önce ülke seç --</option>'; return; }
+  try {
+    var countries = await (await fetch(API_BASE + '/api/countries')).json();
+    var country   = countries.find(function(c) { return c.id == countryId; });
+    if (!country) return;
+    var res  = await fetch(API_BASE + '/api/countries/' + country.slug);
+    var data = await res.json();
+    if (!data.cities || !data.cities.length) {
+      sel.innerHTML = '<option value="">Bu ülkede şehir yok</option>';
+      return;
+    }
+    sel.innerHTML = '<option value="">-- Şehir seç (opsiyonel) --</option>'
+      + data.cities.map(function(c) {
+          return '<option value="' + c.id + '">' + c.name + '</option>';
+        }).join('');
+  } catch(e) {}
+}
+
+async function submitPost() {
+  var token = localStorage.getItem('token');
+  if (!token) { openModal('login'); return; }
+
+  var title      = document.getElementById('writeTitle').value.trim();
+  var content    = document.getElementById('writeContent').value.trim();
+  var excerpt    = document.getElementById('writeExcerpt').value.trim();
+  var unsaid     = document.getElementById('writeUnsaid').value.trim();
+  var venue_name = document.getElementById('writeVenue').value.trim();
+  var category   = document.getElementById('writeCategory').value;
+  var price      = document.getElementById('writePrice').value.trim();
+  var is_owner   = document.getElementById('writeIsOwner').checked;
+  var visit_type = document.getElementById('visitTypeInput').value || 'visitor';
+  var msg        = document.getElementById('writeMsg');
+  msg.style.display = 'none';
+
+  if (!title)   { msg.textContent = 'Başlık zorunlu!'; msg.style.color = '#c84b2f'; msg.style.display = 'block'; return; }
+  if (!content) { msg.textContent = 'İçerik zorunlu!'; msg.style.color = '#c84b2f'; msg.style.display = 'block'; return; }
+  if (!unsaid)  { msg.textContent = '⚠️ "Kimsenin söylemediği şey" alanı zorunlu!'; msg.style.color = '#c84b2f'; msg.style.display = 'block';
+    document.getElementById('writeUnsaid').focus(); return; }
+  var hasCountry = document.getElementById('writeCountry').value || document.getElementById('writeCountryName').value.trim();
+  if (!hasCountry) { msg.textContent = '📍 Ülke seçimi zorunlu!'; msg.style.color = '#c84b2f'; msg.style.display = 'block';
+    document.getElementById('writeCountrySearch').focus(); return; }
+
+  var country_id   = document.getElementById('writeCountry').value || null;
+  var city_id      = document.getElementById('writeCity').value    || null;
+  var free_country = document.getElementById('writeCountryName').value.trim() || null;
+  var free_city    = document.getElementById('writeFreecity').value.trim()    || null;
+  var free_flag    = document.getElementById('writeCountryFlag').value.trim() || null;
+
+  try {
+    var res = await fetch(API_BASE + '/api/posts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({
+        title, content, excerpt,
+        country_id, city_id,
+        free_country: free_country || null,
+        free_city:    free_city    || null,
+        free_flag:    free_flag    || null,
+        venue_name:   venue_name   || null,
+        category:     category     || null,
+        price:        price        || null,
+        unsaid_note:  unsaid,
+        visit_type,
+        is_owner
+      })
+    });
+    var data = await res.json();
+    if (res.ok) {
+      msg.textContent   = '✅ Yazın gönderildi! Admin onayından sonra yayınlanacak.';
+      msg.style.color   = '#2a7a4b';
+      msg.style.display = 'block';
+      document.getElementById('writeTitle').value          = '';
+      document.getElementById('writeContent').value        = '';
+      document.getElementById('writeExcerpt').value        = '';
+      document.getElementById('writeUnsaid').value         = '';
+      document.getElementById('writeVenue').value          = '';
+      document.getElementById('writeCategory').value       = '';
+      document.getElementById('writePrice').value          = '';
+      document.getElementById('writeIsOwner').checked      = false;
+      setVisitType('visitor');
+      document.getElementById('writeCountrySearch').value  = '';
+      document.getElementById('writeCountryName').value    = '';
+      document.getElementById('writeCountryFlag').value    = '';
+      document.getElementById('writeCountrySelected').style.display = 'none';
+      document.getElementById('writeFreecity').value       = '';
+      // Fotoğrafları yükle
+      if (_writePhotos.length && data.id) {
+        uploadWritePhotos(data.id, token).catch(function(){});
+      }
+      setTimeout(closeWriteModal, 2500);
+    } else {
+      msg.textContent = data.error || 'Bir hata oluştu.';
+      msg.style.color = '#c84b2f'; msg.style.display = 'block';
+    }
+  } catch(e) {
+    msg.textContent = 'Bağlantı hatası.'; msg.style.color = '#c84b2f'; msg.style.display = 'block';
+  }
+}
+
+// ── SAYFA YÜKLENINCE ──────────────────────────────────────
+function openCityBySearchIndex(i) {
+  var city = window._searchCities && window._searchCities[i];
+  if (!city) return;
+  openCityModal(city.slug);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  // authModal kapanma
+  var authModal = document.getElementById('authModal');
+  if (authModal) {
+    authModal.addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+  }
+  applyLang();
+  updateNav();
+  loadCountries();
+  loadPosts();
+  loadStats();
+});
+  </script>
+
+  <!-- ŞEHİR DETAY MODALİ -->
+  <div id="cityModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:2000;overflow-y:auto;padding:40px 20px;">
+    <div style="max-width:700px;margin:0 auto;background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;overflow:hidden;">
+      <!-- Kapak -->
+      <div id="cityModalCover" style="height:260px;background:#111;position:relative;overflow:hidden;">
+        <img id="cityModalImg" src="" alt="" style="width:100%;height:100%;object-fit:cover;display:none;">
+        <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.8),transparent);"></div>
+        <button onclick="closeCityModal()" style="position:absolute;top:16px;right:16px;background:rgba(0,0,0,0.5);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;">✕</button>
+        <div style="position:absolute;bottom:20px;left:24px;">
+          <div id="cityModalFlag" style="font-size:28px;margin-bottom:4px;"></div>
+          <h2 id="cityModalName" style="font-size:28px;color:#fff;font-weight:700;"></h2>
+          <div id="cityModalCountry" style="color:#aaa;font-size:14px;"></div>
+        </div>
+      </div>
+      <!-- İçerik -->
+      <div style="padding:28px;">
+        <!-- Bilgi kartları -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;">
+          <div id="cityModalDays" style="display:none;background:#111;border:1px solid #2a2a2a;border-radius:8px;padding:14px;text-align:center;">
+            <div style="font-size:22px;margin-bottom:4px;">📅</div>
+            <div id="cityModalDaysVal" style="font-size:18px;font-weight:700;color:#fff;"></div>
+            <div style="font-size:11px;color:#666;">Önerilen Gün</div>
+          </div>
+          <div id="cityModalBudget" style="display:none;background:#111;border:1px solid #2a2a2a;border-radius:8px;padding:14px;text-align:center;">
+            <div style="font-size:22px;margin-bottom:4px;">💰</div>
+            <div id="cityModalBudgetVal" style="font-size:18px;font-weight:700;color:#fff;"></div>
+            <div style="font-size:11px;color:#666;">Günlük Bütçe</div>
+          </div>
+          <div id="cityModalSeason" style="display:none;background:#111;border:1px solid #2a2a2a;border-radius:8px;padding:14px;text-align:center;">
+            <div style="font-size:22px;margin-bottom:4px;">🗓️</div>
+            <div id="cityModalSeasonVal" style="font-size:14px;font-weight:600;color:#fff;"></div>
+            <div style="font-size:11px;color:#666;">En İyi Dönem</div>
+          </div>
+        </div>
+        <!-- Açıklama -->
+        <div id="cityModalDescWrap" style="display:none;margin-bottom:20px;">
+          <p id="cityModalDesc" style="color:#bbb;line-height:1.7;font-size:15px;"></p>
+        </div>
+        <!-- Yazılar -->
+        <div id="cityModalPostsWrap" style="display:none;">
+          <h4 style="font-size:14px;color:#666;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Bu Şehir Hakkında Yazılar</h4>
+          <div id="cityModalPosts"></div>
+        </div>
+        <div id="cityModalEmpty" style="display:none;text-align:center;padding:20px;color:#555;font-size:14px;">Henüz bu şehir için yazı eklenmemiş.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- YAZI EKLE MODALİ -->
+  <div id="writeModal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 20px;">
+    <div style="background:#faf8f4;width:100%;max-width:640px;padding:40px;position:relative;border-radius:4px;margin:auto;">
+      <button onclick="closeWriteModal()" style="position:absolute;top:16px;right:20px;background:none;border:none;font-size:24px;cursor:pointer;color:#888;">×</button>
+      <h2 style="font-size:22px;font-weight:700;margin-bottom:6px;color:#1a1a1a;">Yazı Gönder</h2>
+      <p style="color:#888;font-size:13px;margin-bottom:28px;">Yazın admin onayından sonra yayınlanacak.</p>
+
+      <div style="display:grid;gap:16px;">
+        <div>
+          <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Başlık *</label>
+          <input id="writeTitle" type="text" placeholder="Yazının başlığı..."
+            style="width:100%;padding:12px;border:1px solid #e0dbd4;background:#fff;font-size:14px;border-radius:4px;outline:none;font-family:inherit;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Kısa Özet</label>
+          <input id="writeExcerpt" type="text" placeholder="Bir iki cümlelik özet (opsiyonel)..."
+            style="width:100%;padding:12px;border:1px solid #e0dbd4;background:#fff;font-size:14px;border-radius:4px;outline:none;font-family:inherit;">
+        </div>
+
+        <!-- Ülke & Şehir -->
+        <div>
+          <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Ülke & Şehir</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <input type="text" id="writeCountrySearch" placeholder="🔍 Ülke ara..." oninput="filterWriteCountries(this.value)"
+                style="width:100%;padding:10px;border:1px solid #e0dbd4;background:#fff;font-size:14px;border-radius:4px;outline:none;font-family:inherit;">
+              <div id="writeCountryDropdown" style="display:none;position:absolute;z-index:100;background:#fff;border:1px solid #e0dbd4;border-radius:4px;max-height:180px;overflow-y:auto;width:260px;box-shadow:0 4px 12px rgba(0,0,0,0.1);"></div>
+              <div id="writeCountrySelected" style="display:none;font-size:12px;color:#2a7a4b;margin-top:4px;"></div>
+              <input type="hidden" id="writeCountry">
+              <input type="hidden" id="writeCountryName">
+              <input type="hidden" id="writeCountryFlag">
+            </div>
+            <div>
+              <select id="writeCity" style="width:100%;padding:10px;border:1px solid #e0dbd4;background:#fff;font-size:14px;border-radius:4px;outline:none;">
+                <option value="">-- Şehir seç (opsiyonel) --</option>
+              </select>
+              <input type="text" id="writeFreecity" placeholder="veya şehir yaz..." style="width:100%;padding:8px 10px;border:1px solid #e8e4de;background:#faf8f4;font-size:12px;border-radius:4px;outline:none;font-family:inherit;margin-top:6px;">
+            </div>
+          </div>
+        </div>
+
+        <!-- Mekan & Kategori -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">📍 Mekan Adı</label>
+            <input id="writeVenue" type="text" placeholder="Restoran, müze, kafe..."
+              style="width:100%;padding:12px;border:1px solid #e0dbd4;background:#fff;font-size:14px;border-radius:4px;outline:none;font-family:inherit;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">🏷️ Kategori</label>
+            <select id="writeCategory" style="width:100%;padding:12px;border:1px solid #e0dbd4;background:#fff;font-size:14px;border-radius:4px;outline:none;font-family:inherit;">
+              <option value="">-- Seç --</option>
+              <option value="yemek">🍽️ Yemek</option>
+              <option value="gece-hayati">🌙 Gece Hayatı</option>
+              <option value="gizli-yer">🗝️ Gizli Yer</option>
+              <option value="konaklama">🛏️ Konaklama</option>
+              <option value="ulasim">🚌 Ulaşım</option>
+              <option value="kultur">🏛️ Kültür & Tarih</option>
+              <option value="doga">🌿 Doğa</option>
+              <option value="genel">✍️ Genel</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Fiyat & Ziyaret Tipi -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">💸 Fiyat <span style="color:#bbb;font-size:10px;">(opsiyonel)</span></label>
+            <input id="writePrice" type="text" placeholder="örn: €12, Ücretsiz, ₺250..."
+              style="width:100%;padding:12px;border:1px solid #e0dbd4;background:#fff;font-size:14px;border-radius:4px;outline:none;font-family:inherit;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">👤 Sen Kimsin?</label>
+            <div style="display:flex;gap:8px;margin-top:4px;">
+              <div id="lblVisitor" onclick="setVisitType('visitor')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:2px solid #c84b2f;border-radius:4px;cursor:pointer;font-size:13px;background:#fff9f7;">✈️ Ziyaretçi</div>
+              <div id="lblLocal" onclick="setVisitType('local')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px solid #e0dbd4;border-radius:4px;cursor:pointer;font-size:13px;background:#fff;">🏠 Yerel</div>
+              <input type="hidden" id="visitTypeInput" value="visitor">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">İçerik *</label>
+          <textarea id="writeContent" rows="8" placeholder="Yazını buraya yaz..."
+            style="width:100%;padding:12px;border:1px solid #e0dbd4;background:#fff;font-size:14px;border-radius:4px;outline:none;font-family:inherit;resize:vertical;line-height:1.6;"></textarea>
+        </div>
+
+        <!-- UNSAID - Kimsenin Söylemediği Şey -->
+        <div>
+          <label style="display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;color:#c84b2f;font-weight:700;">⚠️ Kimsenin Söylemediği Şey *</label>
+          <textarea id="writeUnsaid" rows="3" placeholder="Turistlerin bilmediği, rehberlerde olmayan, sadece senin bildiğin şeyi yaz..."
+            style="width:100%;padding:12px;border:2px solid #c84b2f;background:#fff9f7;font-size:14px;border-radius:4px;outline:none;font-family:inherit;resize:vertical;line-height:1.6;"></textarea>
+          <p style="font-size:11px;color:#c84b2f;margin-top:4px;">Bu alan Unsaid'in kalbi — boş bırakılamaz.</p>
+        </div>
+
+        <!-- Fotoğraflar -->
+        <div>
+          <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Fotograflar <span style="color:#bbb;font-size:10px;">(opsiyonel)</span></label>
+          <div onclick="document.getElementById('writePhotoInput').click()"
+            style="border:2px dashed #e0dbd4;border-radius:4px;padding:20px;text-align:center;cursor:pointer;">
+            <input type="file" id="writePhotoInput" multiple accept="image/*" style="display:none" onchange="previewWritePhotos(this)">
+            <div style="font-size:20px;margin-bottom:4px;">Fotograf sec</div>
+            <div style="font-size:13px;color:#8a8479;">Max 10 fotograf</div>
+          </div>
+          <div id="writePhotoPreview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
+        </div>
+
+        <!-- Mekan Sahibiyim -->
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px;border:1px solid #e0dbd4;border-radius:4px;background:#fff;font-size:13px;color:#555;">
+          <input type="checkbox" id="writeIsOwner" style="width:16px;height:16px;accent-color:#c84b2f;">
+          <span>Bu mekan bana ait veya burada çalışıyorum <span style="color:#c84b2f;">(işaretlersen yazın düşük öncelikli görünür)</span></span>
+        </label>
+
+        <div id="writeMsg" style="display:none;font-size:13px;padding:10px;border-radius:4px;background:#f5f5f5;"></div>
+        <button onclick="submitPost()"
+          style="padding:14px;background:#c84b2f;color:#fff;border:none;font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border-radius:4px;">
+          Gönder →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YAZI DETAY MODALİ -->
+  <div id="postModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:3000;overflow-y:auto;padding:40px 20px;">
+    <div style="max-width:720px;margin:0 auto;background:#faf8f4;border-radius:4px;overflow:hidden;">
+      <div style="padding:40px 48px 32px;border-bottom:1px solid #e8e2d6;display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div id="postModalTag" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#c84b2f;margin-bottom:10px;"></div>
+          <h2 id="postModalTitle" style="font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:400;color:#0f0e0d;line-height:1.2;"></h2>
+          <div id="postModalMeta" style="font-size:13px;color:#8a8479;margin-top:10px;"></div>
+        </div>
+        <button onclick="closePostModal()" style="background:none;border:none;font-size:24px;cursor:pointer;color:#888;margin-left:20px;flex-shrink:0;">×</button>
+      </div>
+      <div id="postModalContent" style="padding:40px 48px;font-size:15px;line-height:1.8;color:#2a2828;white-space:pre-wrap;"></div>
+
+      <!-- BEĞENİ & YORUM -->
+      <div style="padding:0 48px 40px;">
+        <!-- Beğeni butonu -->
+        <div style="display:flex;align-items:center;gap:16px;padding:20px 0;border-top:1px solid #e8e2d6;border-bottom:1px solid #e8e2d6;margin-bottom:32px;">
+          <button id="likeBtn" onclick="toggleLike()" style="display:flex;align-items:center;gap:8px;padding:10px 20px;background:#faf8f4;border:1px solid #e8e2d6;border-radius:100px;cursor:pointer;font-size:14px;transition:all 0.2s;">
+            <span id="likeIcon">🤍</span>
+            <span id="likeCount">0</span>
+            <span>Beğeni</span>
+          </button>
+          <span id="postAuthorLine" style="font-size:13px;color:#8a8479;"></span>
+        </div>
+
+        <!-- Yorumlar -->
+        <h4 style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#8a8479;margin-bottom:20px;">Yorumlar</h4>
+        <div id="commentsList" style="display:flex;flex-direction:column;gap:16px;margin-bottom:24px;"></div>
+
+        <!-- Yorum yaz -->
+        <div id="commentForm" style="display:none;">
+          <textarea id="commentInput" rows="3" placeholder="Yorumunu yaz..."
+            style="width:100%;padding:12px;border:1px solid #e8e2d6;background:#fff;font-size:14px;border-radius:4px;outline:none;resize:none;font-family:inherit;line-height:1.5;"></textarea>
+          <button onclick="submitComment()" style="margin-top:8px;padding:10px 24px;background:#0f0e0d;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;">Gönder</button>
+        </div>
+        <div id="commentLoginPrompt" style="display:none;font-size:13px;color:#8a8479;">
+          Yorum yapmak için <a href="#" onclick="closePostModal();openModal('login');return false;" style="color:#c84b2f;">giriş yap</a>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFİL MODALİ -->
+  <div id="profileModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:3000;overflow-y:auto;padding:40px 20px;">
+    <div style="max-width:700px;margin:0 auto;background:#faf8f4;border-radius:4px;overflow:hidden;">
+      <!-- Başlık -->
+      <div style="padding:40px 48px 28px;border-bottom:1px solid #e8e2d6;display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <h2 id="profileName" style="font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:400;color:#0f0e0d;"></h2>
+          <div id="profileUsername" style="font-size:13px;color:#8a8479;margin-top:4px;"></div>
+          <div id="profileBio" style="font-size:14px;color:#2a2828;margin-top:10px;line-height:1.6;"></div>
+          <div style="display:flex;gap:24px;margin-top:16px;">
+            <div style="text-align:center;">
+              <div id="profilePostCount" style="font-size:22px;font-weight:700;color:#0f0e0d;"></div>
+              <div style="font-size:11px;color:#8a8479;text-transform:uppercase;letter-spacing:.08em;">Yazı</div>
+            </div>
+            <div style="text-align:center;">
+              <div id="profileLikeCount" style="font-size:22px;font-weight:700;color:#0f0e0d;"></div>
+              <div style="font-size:11px;color:#8a8479;text-transform:uppercase;letter-spacing:.08em;">Beğeni</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-left:20px;">
+          <button onclick="closeProfileModal()" style="background:none;border:none;font-size:24px;cursor:pointer;color:#888;">×</button>
+          <button onclick="doLogout()" style="background:none;border:1px solid #e8e2d6;color:#c84b2f;padding:5px 14px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.06em;white-space:nowrap;">Çıkış Yap</button>
+        </div>
+      </div>
+      <!-- Profil düzenle -->
+      <div style="padding:20px 48px;border-bottom:1px solid #e8e2d6;">
+        <details style="cursor:pointer;">
+          <summary style="font-size:12px;color:#8a8479;text-transform:uppercase;letter-spacing:.08em;list-style:none;display:flex;align-items:center;gap:8px;">
+            ✏️ Profili Düzenle
+          </summary>
+          <div style="margin-top:16px;display:grid;gap:12px;">
+            <input id="editName" type="text" placeholder="Ad Soyad"
+              style="width:100%;padding:10px;border:1px solid #e8e2d6;font-size:14px;border-radius:4px;outline:none;font-family:inherit;">
+            <textarea id="editBio" rows="3" placeholder="Hakkında..."
+              style="width:100%;padding:10px;border:1px solid #e8e2d6;font-size:14px;border-radius:4px;outline:none;resize:none;font-family:inherit;"></textarea>
+            <button onclick="saveProfile()" style="align-self:flex-start;padding:10px 24px;background:#0f0e0d;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">Kaydet</button>
+          </div>
+        </details>
+      </div>
+      <!-- Sekmeler -->
+      <div style="display:flex;border-bottom:1px solid #e8e2d6;padding:0 48px;">
+        <button id="tabMyPosts" onclick="switchProfileTab('posts')"
+          style="padding:14px 0;margin-right:28px;background:none;border:none;border-bottom:2px solid #0f0e0d;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:#0f0e0d;">
+          Yazılarım
+        </button>
+        <button id="tabSaved" onclick="switchProfileTab('saved')"
+          style="padding:14px 0;background:none;border:none;border-bottom:2px solid transparent;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:#8a8479;">
+          🔖 Kaydedilenler
+        </button>
+      </div>
+      <div style="padding:28px 48px 40px;">
+        <div id="profilePosts"></div>
+        <div id="profileSaved" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unsaid — Yazı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #0f0e0d;
+      --paper: #f7f5f0;
+      --stone: #c8c2b4;
+      --sand: #e8e2d6;
+      --accent: #b85c38;
+      --accent-light: #d4784e;
+      --muted: #8a8479;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 60px;
+      background: rgba(247,245,240,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--sand);
+    }
+    .nav-logo { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 400; color: var(--ink); text-decoration: none; }
+    .nav-logo span { color: var(--accent); font-style: italic; }
+    .nav-back { display: flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; font-size: 14px; transition: color 0.2s; }
+    .nav-back:hover { color: var(--accent); }
+
+    /* HERO */
+    .article-hero {
+      height: 60vh; min-height: 400px;
+      background: var(--ink);
+      position: relative; overflow: hidden;
+      display: flex; align-items: flex-end;
+    }
+    .article-hero img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%; object-fit: cover;
+      opacity: 0.6;
+    }
+    .hero-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(15,14,13,0.9) 0%, transparent 60%);
+    }
+    .hero-content {
+      position: relative; z-index: 1;
+      padding: 60px;
+      max-width: 800px;
+    }
+    .article-tag {
+      display: inline-block;
+      font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--accent-light); margin-bottom: 16px;
+    }
+    .article-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 400; color: #fff; line-height: 1.15;
+      margin-bottom: 20px;
+    }
+    .article-meta { font-size: 13px; color: rgba(255,255,255,0.6); display: flex; gap: 20px; flex-wrap: wrap; }
+
+    /* CONTENT */
+    .article-body {
+      max-width: 740px; margin: 0 auto;
+      padding: 60px 40px 80px;
+    }
+    .article-excerpt {
+      font-size: 18px; color: var(--muted);
+      line-height: 1.7; margin-bottom: 40px;
+      padding-bottom: 40px;
+      border-bottom: 1px solid var(--sand);
+      font-style: italic;
+    }
+    .article-content {
+      font-size: 16px; line-height: 1.9;
+      color: #2a2828; white-space: pre-wrap;
+    }
+
+    /* ACTIONS */
+    .article-actions {
+      display: flex; align-items: center; gap: 16px;
+      padding: 32px 0; margin: 40px 0;
+      border-top: 1px solid var(--sand);
+      border-bottom: 1px solid var(--sand);
+    }
+    .like-btn {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 20px;
+      background: var(--paper); border: 1px solid var(--sand);
+      border-radius: 100px; cursor: pointer;
+      font-size: 14px; transition: all 0.2s;
+    }
+    .like-btn:hover { border-color: var(--accent); }
+    .like-btn.liked { background: #fff0ed; border-color: var(--accent); }
+
+    /* COMMENTS */
+    .comments-section { margin-top: 48px; }
+    .comments-title {
+      font-size: 13px; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 24px;
+    }
+    .comment-item {
+      padding: 20px 0; border-bottom: 1px solid var(--sand);
+    }
+    .comment-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .comment-author { font-weight: 600; font-size: 14px; }
+    .comment-date { font-size: 12px; color: var(--muted); }
+    .comment-text { font-size: 14px; line-height: 1.6; color: #2a2828; }
+    .comment-form { margin-top: 24px; }
+    .comment-input {
+      width: 100%; padding: 14px;
+      border: 1px solid var(--sand); background: #fff;
+      font-size: 14px; border-radius: 4px; outline: none;
+      resize: none; font-family: inherit; line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .comment-input:focus { border-color: var(--accent); }
+    .btn-comment {
+      padding: 10px 24px;
+      background: var(--ink); color: var(--paper);
+      border: none; border-radius: 4px; cursor: pointer;
+      font-size: 13px; font-weight: 600;
+    }
+
+    /* LOADING */
+    .loading {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 60vh; font-size: 15px; color: var(--muted);
+    }
+
+    /* FOOTER */
+    footer {
+      background: var(--ink); color: var(--paper);
+      padding: 40px 60px; display: flex;
+      align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 20px; margin-top: 80px;
+    }
+    .footer-logo { font-family: 'Cormorant Garamond', serif; font-size: 20px; }
+    .footer-logo span { color: var(--accent); font-style: italic; }
+    .footer-copy { font-size: 13px; color: rgba(255,255,255,0.4); }
+
+    @media (max-width: 768px) {
+      nav { padding: 16px 20px; }
+      .hero-content { padding: 40px 20px; }
+      .article-body { padding: 40px 20px 60px; }
+      footer { padding: 32px 20px; flex-direction: column; text-align: center; }
+    }
+
+    /* FOTOĞRAF GALERİSİ */
+    .photo-gallery { margin: 40px 0; }
+    .photo-gallery-title { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .photo-item { position: relative; border-radius: 6px; overflow: hidden; aspect-ratio: 4/3; cursor: pointer; }
+    .photo-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
+    .photo-item:hover img { transform: scale(1.05); }
+    .photo-like-btn {
+      position: absolute; bottom: 8px; right: 8px;
+      background: rgba(0,0,0,0.6); border: none; color: #fff;
+      padding: 4px 10px; border-radius: 100px; cursor: pointer;
+      font-size: 12px; display: flex; align-items: center; gap: 4px;
+      backdrop-filter: blur(4px); transition: background 0.2s;
+    }
+    .photo-like-btn.liked { background: rgba(200,75,47,0.8); }
+    .photo-upload-area {
+      border: 2px dashed var(--sand); border-radius: 8px;
+      padding: 32px; text-align: center; cursor: pointer;
+      transition: border-color 0.2s; margin-top: 16px;
+    }
+    .photo-upload-area:hover { border-color: var(--accent); }
+    .photo-upload-area input { display: none; }
+
+    /* LIGHTBOX */
+    #photoLightbox {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.92); z-index: 5000;
+      align-items: center; justify-content: center;
+    }
+    #photoLightbox.open { display: flex; }
+    #lightboxImg { max-width: 90vw; max-height: 85vh; border-radius: 4px; }
+    .lightbox-close { position: absolute; top: 20px; right: 24px; background: none; border: none; color: #fff; font-size: 28px; cursor: pointer; }
+    .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.1); border: none; color: #fff; font-size: 24px; padding: 12px 16px; cursor: pointer; border-radius: 4px; }
+    #lightboxPrev { left: 16px; }
+    #lightboxNext { right: 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="/" class="nav-logo">Un<span>said</span></a>
+    <a href="/#blog" class="nav-back">← Tüm Yazılar</a>
+  </nav>
+
+  <!-- ARTICLE -->
+  <div id="articleContainer">
+    <div class="loading">Yükleniyor...</div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Un<span>said</span></div>
+    <div class="footer-copy">© 2025 Unsaid</div>
+  </footer>
+
+  <script>
+    const API_BASE = 'https://patient-vision-production.up.railway.app';
+
+    function getCategoryLabel(cat) {
+      const map = {
+        'yemek': '🍽️ Yemek',
+        'gece-hayati': '🌙 Gece Hayatı',
+        'gizli-yer': '🗝️ Gizli Yer',
+        'konaklama': '🛏️ Konaklama',
+        'ulasim': '🚌 Ulaşım',
+        'kultur': '🏛️ Kültür & Tarih',
+        'doga': '🌿 Doğa',
+        'genel': '✍️ Genel'
+      };
+      return map[cat] || cat;
+    }
+
+    // URL'den slug al: ?slug=bursa-rehberi
+    function getSlug() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('slug') || '';
+    }
+
+    let _postId = null;
+
+    async function loadArticle() {
+      const slug = getSlug();
+      if (!slug) {
+        document.getElementById('articleContainer').innerHTML = '<div class="loading">Yazı bulunamadı.</div>';
+        return;
+      }
+
+      try {
+        const res  = await fetch(API_BASE + '/api/posts/' + slug);
+        const post = await res.json();
+
+        if (!res.ok) {
+          document.getElementById('articleContainer').innerHTML = '<div class="loading">Yazı bulunamadı.</div>';
+          return;
+        }
+
+        _postId = post.id;
+
+        // Sayfa başlığını güncelle
+        document.title = post.title + ' — Unsaid';
+
+        // Tag
+        const tag = post.country_name
+          ? (post.flag_emoji || '') + ' ' + post.country_name + (post.city_name ? ' · ' + post.city_name : '')
+          : 'Unsaid';
+
+        // Tarih
+        const date = new Date(post.published_at || post.created_at)
+          .toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+        // Yazar
+        const author = post.full_name || post.username || 'Anonim';
+
+        // Kapak
+        const heroStyle = post.cover_image
+          ? `<img src="${post.cover_image}" alt="${post.title}">`
+          : '';
+
+        document.getElementById('articleContainer').innerHTML = `
+          <div class="article-hero">
+            ${heroStyle}
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+              <div class="article-tag">${tag}</div>
+              <h1 class="article-title">${post.title}</h1>
+              <div class="article-meta">
+                <span>✍️ ${author}</span>
+                <span>📅 ${date}</span>
+                <span>👁 ${post.views || 0} görüntülenme</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="article-body">
+
+            <!-- META BADGES -->
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px;">
+              ${post.venue_name ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#f7f5f0;border:1px solid #e8e2d6;border-radius:100px;font-size:13px;">📍 <strong>${post.venue_name}</strong></span>` : ''}
+              ${post.category ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#f7f5f0;border:1px solid #e8e2d6;border-radius:100px;font-size:13px;">${getCategoryLabel(post.category)}</span>` : ''}
+              ${post.price ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#f7f5f0;border:1px solid #e8e2d6;border-radius:100px;font-size:13px;">💸 ${post.price}</span>` : ''}
+              ${post.visit_type === 'local' ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#f0f7f0;border:1px solid #c8e0c8;border-radius:100px;font-size:13px;">🏠 Yerel biri yazdı</span>` : `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#f7f5f0;border:1px solid #e8e2d6;border-radius:100px;font-size:13px;">✈️ Ziyaretçi yazdı</span>`}
+            </div>
+
+            ${post.excerpt ? `<div class="article-excerpt">${post.excerpt}</div>` : ''}
+            <div class="article-content">${post.content || ''}</div>
+
+            <!-- UNSAID KUTUSU -->
+            ${post.unsaid_note ? `
+            <div style="margin:40px 0;padding:24px 28px;background:#fff9f7;border-left:4px solid #c84b2f;border-radius:0 8px 8px 0;">
+              <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c84b2f;font-weight:700;margin-bottom:10px;">⚠️ Kimsenin Söylemediği Şey</div>
+              <p style="font-size:15px;line-height:1.7;color:#2a2828;margin:0;">${post.unsaid_note}</p>
+            </div>` : ''}
+
+            <!-- FOTOĞRAF GALERİSİ -->
+            <div class="photo-gallery" id="photoGallery" style="display:none;">
+              <div class="photo-gallery-title">Fotoğraflar</div>
+              <div class="photo-grid" id="photoGrid"></div>
+            </div>
+
+            <!-- YAZAR AKSİYONLARI -->
+            <div id="authorActions" style="display:none;margin:32px 0;padding:20px;background:#f7f5f0;border-radius:8px;border:1px solid var(--sand);">
+              <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Yazını Yönet</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button onclick="openEditModal()" style="padding:10px 20px;background:var(--ink);color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;">✏️ Düzenle</button>
+                <button onclick="deleteMyPost()" style="padding:10px 20px;background:#fff;color:#c84b2f;border:1px solid #c84b2f;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;">🗑️ Sil</button>
+              </div>
+            </div>
+
+            <!-- FOTOĞRAF YÜKLE (sadece yazar görebilir) -->
+            <div id="photoUploadSection" style="display:none;margin:24px 0;">
+              <div class="photo-gallery-title">Fotoğraf Ekle</div>
+              <div class="photo-upload-area" onclick="document.getElementById('photoFileInput').click()">
+                <input type="file" id="photoFileInput" multiple accept="image/*" onchange="uploadPhotos(this)">
+                <div style="font-size:28px;margin-bottom:8px;">📷</div>
+                <div style="font-size:14px;color:var(--muted);">Tıkla veya fotoğrafları buraya sürükle</div>
+                <div style="font-size:12px;color:var(--stone);margin-top:4px;">Birden fazla seçebilirsin (max 10)</div>
+              </div>
+              <div id="uploadProgress" style="display:none;margin-top:12px;font-size:13px;color:var(--muted);"></div>
+            </div>
+
+            <!-- AKSİYONLAR -->
+            <div class="article-actions">
+              <button class="like-btn" id="likeBtn" onclick="toggleLike()">
+                <span id="likeIcon">🤍</span>
+                <span id="likeCount">0</span>
+                <span>Beğen</span>
+              </button>
+              <button class="like-btn" id="saveBtn" onclick="toggleSave()" style="background:#f7f5f0;border:1px solid #e8e2d6;color:#0f0e0d;">
+                <span id="saveIcon">🔖</span>
+                <span id="saveCount">0</span>
+                <span>Kaydet</span>
+              </button>
+            </div>
+
+            <!-- BİLDİR -->
+            <div id="reportSection" style="text-align:right;margin-top:8px;">
+              <button onclick="toggleReportForm()" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px 8px;border-radius:4px;transition:color .2s;" onmouseover="this.style.color='#c84b2f'" onmouseout="this.style.color='var(--muted)'">
+                🚩 Bu içeriği bildir
+              </button>
+              <div id="reportForm" style="display:none;margin-top:8px;background:#f7f5f0;padding:16px;border-radius:8px;border:1px solid var(--sand);">
+                <div style="font-size:13px;color:var(--ink);margin-bottom:10px;font-weight:600;">Neden bildiriyorsunuz?</div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <label style="font-size:13px;cursor:pointer;"><input type="radio" name="reportReason" value="fake"> Yanlış/yanıltıcı bilgi</label>
+                  <label style="font-size:13px;cursor:pointer;"><input type="radio" name="reportReason" value="spam"> Spam veya reklam</label>
+                  <label style="font-size:13px;cursor:pointer;"><input type="radio" name="reportReason" value="inappropriate"> Uygunsuz içerik</label>
+                  <label style="font-size:13px;cursor:pointer;"><input type="radio" name="reportReason" value="owner"> Mekan sahibi yazıyor</label>
+                  <label style="font-size:13px;cursor:pointer;"><input type="radio" name="reportReason" value="other" checked> Diğer</label>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                  <button onclick="submitReport()" style="padding:8px 20px;background:#c84b2f;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">Bildir</button>
+                  <button onclick="toggleReportForm()" style="padding:8px 16px;background:#fff;border:1px solid var(--sand);border-radius:4px;cursor:pointer;font-size:13px;color:var(--muted);">İptal</button>
+                </div>
+                <div id="reportMsg" style="display:none;margin-top:8px;font-size:12px;"></div>
+              </div>
+            </div>
+
+            <!-- FAYDALI MI? -->
+            <div id="helpfulSection" style="margin:32px 0;padding:24px;background:#f7f5f0;border-radius:8px;text-align:center;">
+              <p style="font-size:14px;color:#8a8479;margin-bottom:14px;">Bu yazı faydalı oldu mu?</p>
+              <div style="display:flex;gap:12px;justify-content:center;">
+                <button id="helpfulBtn" onclick="voteHelpful('helpful')"
+                  style="padding:10px 24px;border:1px solid #e8e2d6;border-radius:100px;background:#fff;cursor:pointer;font-size:14px;transition:all .2s;">
+                  👍 Faydalı <span id="helpfulCount" style="color:#8a8479;font-size:12px;">0</span>
+                </button>
+                <button id="unhelpfulBtn" onclick="voteHelpful('unhelpful')"
+                  style="padding:10px 24px;border:1px solid #e8e2d6;border-radius:100px;background:#fff;cursor:pointer;font-size:14px;transition:all .2s;">
+                  👎 Faydasız <span id="unhelpfulCount" style="color:#8a8479;font-size:12px;">0</span>
+                </button>
+              </div>
+              <p id="helpfulMsg" style="font-size:12px;color:#8a8479;margin-top:10px;display:none;"></p>
+            </div>
+
+            <!-- YORUMLAR -->
+            <div class="comments-section">
+              <div class="comments-title">Yorumlar</div>
+              <div id="commentsList"></div>
+              <div class="comment-form" id="commentForm" style="display:none;">
+                <textarea class="comment-input" id="commentInput" rows="3" placeholder="Yorumunu yaz..."></textarea>
+                <button class="btn-comment" onclick="submitComment()">Gönder</button>
+              </div>
+              <div id="commentLogin" style="display:none;font-size:13px;color:var(--muted);margin-top:16px;">
+                Yorum yapmak için <a href="#" onclick="openLoginModal();return false;" style="color:var(--accent);">giriş yap</a>.
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Yazar ID'sini sakla
+        window._postAuthorId = post.author_id;
+
+        // Yazar aksiyonlarını göster
+        showAuthorActions(post);
+
+        // Beğeni & yorum yükle
+        loadLikes();
+        loadSaves();
+        loadHelpful();
+        loadPhotos();
+        loadComments();
+
+        // Yorum formu
+        const token = localStorage.getItem('token');
+        document.getElementById('commentForm').style.display  = token ? 'block' : 'none';
+        document.getElementById('commentLogin').style.display = token ? 'none'  : 'block';
+
+      } catch(e) {
+        document.getElementById('articleContainer').innerHTML = '<div class="loading">Yüklenemedi. Lütfen tekrar dene.</div>';
+      }
+    }
+
+    async function loadLikes() {
+      if (!_postId) return;
+      try {
+        const token = localStorage.getItem('token');
+        const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+        const res  = await fetch(API_BASE + '/api/posts/' + _postId + '/likes', { headers });
+        const data = await res.json();
+        document.getElementById('likeCount').textContent = data.count || 0;
+        const btn = document.getElementById('likeBtn');
+        if (data.liked) {
+          document.getElementById('likeIcon').textContent = '❤️';
+          btn.classList.add('liked');
+        }
+      } catch(e) {}
+    }
+
+    async function toggleLike() {
+      const token = localStorage.getItem('token');
+      if (!token) { alert('Beğenmek için giriş yapmalısın.'); return; }
+      if (!_postId) return;
+      try {
+        const res  = await fetch(API_BASE + '/api/posts/' + _postId + '/like', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        document.getElementById('likeCount').textContent = data.count || 0;
+        const btn = document.getElementById('likeBtn');
+        document.getElementById('likeIcon').textContent = data.liked ? '❤️' : '🤍';
+        btn.classList.toggle('liked', data.liked);
+      } catch(e) {}
+    }
+
+    // ── KAYDET ──────────────────────────────────
+    async function loadSaves() {
+      if (!_postId) return;
+      try {
+        const token = localStorage.getItem('token');
+        const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+        const res  = await fetch(API_BASE + '/api/posts/' + _postId + '/saves', { headers });
+        const data = await res.json();
+        document.getElementById('saveCount').textContent = data.count || 0;
+        if (data.saved) {
+          document.getElementById('saveIcon').textContent = '🔖';
+          document.getElementById('saveBtn').style.background = '#fff9f7';
+          document.getElementById('saveBtn').style.borderColor = '#c84b2f';
+          document.getElementById('saveBtn').style.color = '#c84b2f';
+        }
+      } catch(e) {}
+    }
+
+    async function toggleSave() {
+      const token = localStorage.getItem('token');
+      if (!token) { alert('Kaydetmek için giriş yapmalısın.'); return; }
+      if (!_postId) return;
+      try {
+        const res  = await fetch(API_BASE + '/api/posts/' + _postId + '/save', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        document.getElementById('saveCount').textContent = data.count || 0;
+        const btn = document.getElementById('saveBtn');
+        if (data.saved) {
+          document.getElementById('saveIcon').textContent = '🔖';
+          btn.style.background   = '#fff9f7';
+          btn.style.borderColor  = '#c84b2f';
+          btn.style.color        = '#c84b2f';
+        } else {
+          document.getElementById('saveIcon').textContent = '🔖';
+          btn.style.background   = '#f7f5f0';
+          btn.style.borderColor  = '#e8e2d6';
+          btn.style.color        = '#0f0e0d';
+        }
+      } catch(e) {}
+    }
+
+    // ── FAYDALI/FAYDASIZ ─────────────────────────
+    async function loadHelpful() {
+      if (!_postId) return;
+      try {
+        const token = localStorage.getItem('token');
+        const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+        const res  = await fetch(API_BASE + '/api/posts/' + _postId + '/helpful', { headers });
+        const data = await res.json();
+        document.getElementById('helpfulCount').textContent   = data.helpful   || 0;
+        document.getElementById('unhelpfulCount').textContent = data.unhelpful || 0;
+        updateHelpfulUI(data.myVote);
+      } catch(e) {}
+    }
+
+    function updateHelpfulUI(myVote) {
+      const hBtn = document.getElementById('helpfulBtn');
+      const uBtn = document.getElementById('unhelpfulBtn');
+      const activeStyle   = 'padding:10px 24px;border-radius:100px;cursor:pointer;font-size:14px;transition:all .2s;';
+      hBtn.style.cssText = activeStyle + (myVote === 'helpful'   ? 'background:#e8f5e9;border:2px solid #4caf50;color:#2e7d32;' : 'background:#fff;border:1px solid #e8e2d6;color:#0f0e0d;');
+      uBtn.style.cssText = activeStyle + (myVote === 'unhelpful' ? 'background:#fce4ec;border:2px solid #e91e63;color:#c2185b;' : 'background:#fff;border:1px solid #e8e2d6;color:#0f0e0d;');
+    }
+
+    async function voteHelpful(vote) {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        document.getElementById('helpfulMsg').textContent = 'Oy vermek için giriş yapmalısın.';
+        document.getElementById('helpfulMsg').style.display = 'block';
+        return;
+      }
+      try {
+        const res  = await fetch(API_BASE + '/api/posts/' + _postId + '/helpful', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ vote })
+        });
+        const data = await res.json();
+        document.getElementById('helpfulCount').textContent   = data.helpful   || 0;
+        document.getElementById('unhelpfulCount').textContent = data.unhelpful || 0;
+        updateHelpfulUI(data.myVote);
+        const msg = document.getElementById('helpfulMsg');
+        msg.textContent = data.myVote ? (data.myVote === 'helpful' ? '👍 Faydalı buldun!' : '👎 Faydasız buldun.') : 'Oyun geri alındı.';
+        msg.style.display = 'block';
+      } catch(e) {}
+    }
+
+    async function loadComments() {
+      if (!_postId) return;
+      const list = document.getElementById('commentsList');
+      if (!list) return;
+      try {
+        const res      = await fetch(API_BASE + '/api/posts/' + _postId + '/comments');
+        const comments = await res.json();
+        if (!comments.length) {
+          list.innerHTML = '<div style="color:var(--muted);font-size:14px;padding:16px 0;">Henüz yorum yok. İlk yorumu sen yap!</div>';
+          return;
+        }
+        list.innerHTML = comments.map(c => `
+          <div class="comment-item">
+            <div class="comment-header">
+              <span class="comment-author">${c.full_name || c.username || 'Anonim'}</span>
+              <span class="comment-date">${new Date(c.created_at).toLocaleDateString('tr-TR')}</span>
+            </div>
+            <div class="comment-text">${c.content}</div>
+          </div>
+        `).join('');
+      } catch(e) {}
+    }
+
+    async function submitComment() {
+      const token   = localStorage.getItem('token');
+      const content = document.getElementById('commentInput').value.trim();
+      if (!content || !_postId) return;
+      try {
+        const res = await fetch(API_BASE + '/api/posts/' + _postId + '/comments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ content })
+        });
+        if (res.ok) {
+          document.getElementById('commentInput').value = '';
+          loadComments();
+        }
+      } catch(e) {}
+    }
+
+    // Sayfa yüklenince
+
+    // ── FOTOĞRAF SİSTEMİ ─────────────────────────
+    var _photos = [];
+    var _lightboxIdx = 0;
+
+    async function loadPhotos() {
+      if (!_postId) return;
+      try {
+        const token = localStorage.getItem('token');
+        const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+        const res = await fetch(API_BASE + '/api/posts/' + _postId + '/photos', { headers });
+        _photos = await res.json();
+
+        // Fotoğraf yükleme alanı showAuthorActions'ta gösteriliyor
+
+        renderPhotos();
+      } catch(e) {}
+    }
+
+    function renderPhotos() {
+      const gallery = document.getElementById('photoGallery');
+      const grid = document.getElementById('photoGrid');
+      if (!_photos.length) { gallery.style.display = 'none'; return; }
+      gallery.style.display = 'block';
+      grid.innerHTML = _photos.map(function(p, i) {
+        return '<div class="photo-item" onclick="openLightbox(' + i + ')">'
+          + '<img src="' + p.url + '" alt="' + (p.caption || '') + '" loading="lazy">'
+          + '<button class="photo-like-btn' + (p.liked ? ' liked' : '') + '" onclick="likePhoto(event,' + p.id + ',' + i + ')" id="photoLikeBtn' + p.id + '">'
+          + '<span id="photoLikeIcon' + p.id + '">' + (p.liked ? '❤️' : '🤍') + '</span>'
+          + '<span id="photoLikeCount' + p.id + '">' + (p.like_count || 0) + '</span>'
+          + '</button>'
+          + '</div>';
+      }).join('');
+    }
+
+    async function likePhoto(e, photoId, idx) {
+      e.stopPropagation();
+      const token = localStorage.getItem('token');
+      if (!token) { alert('Beğenmek için giriş yapmalısın.'); return; }
+      try {
+        const res = await fetch(API_BASE + '/api/photos/' + photoId + '/like', {
+          method: 'POST', headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        document.getElementById('photoLikeIcon' + photoId).textContent = data.liked ? '❤️' : '🤍';
+        document.getElementById('photoLikeCount' + photoId).textContent = data.like_count || 0;
+        const btn = document.getElementById('photoLikeBtn' + photoId);
+        btn.classList.toggle('liked', data.liked);
+        _photos[idx].liked = data.liked;
+        _photos[idx].like_count = data.like_count;
+      } catch(e) {}
+    }
+
+    async function uploadPhotos(input) {
+      const files = Array.from(input.files);
+      if (!files.length) return;
+      const token = localStorage.getItem('token');
+      if (!token) return;
+
+      const progress = document.getElementById('uploadProgress');
+      progress.style.display = 'block';
+      progress.textContent = 'Yükleniyor... 0/' + files.length;
+
+      const uploaded = [];
+      for (let i = 0; i < files.length; i++) {
+        const formData = new FormData();
+        formData.append('image', files[i]);
+        try {
+          const res = await fetch(API_BASE + '/api/upload', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token },
+            body: formData
+          });
+          const data = await res.json();
+          if (data.url) uploaded.push({ url: data.url, public_id: data.public_id || '' });
+          progress.textContent = 'Yükleniyor... ' + (i+1) + '/' + files.length;
+        } catch(e) {}
+      }
+
+      if (uploaded.length) {
+        await fetch(API_BASE + '/api/posts/' + _postId + '/photos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ photos: uploaded })
+        });
+        progress.textContent = uploaded.length + ' fotoğraf eklendi!';
+        setTimeout(function() { progress.style.display = 'none'; }, 2000);
+        await loadPhotos();
+      }
+      input.value = '';
+    }
+
+    function openLightbox(idx) {
+      _lightboxIdx = idx;
+      document.getElementById('lightboxImg').src = _photos[idx].url;
+      document.getElementById('photoLightbox').classList.add('open');
+      document.getElementById('lightboxPrev').style.display = _photos.length > 1 ? 'block' : 'none';
+      document.getElementById('lightboxNext').style.display = _photos.length > 1 ? 'block' : 'none';
+    }
+
+    function closeLightbox() {
+      document.getElementById('photoLightbox').classList.remove('open');
+    }
+
+    function lightboxNav(dir) {
+      _lightboxIdx = (_lightboxIdx + dir + _photos.length) % _photos.length;
+      document.getElementById('lightboxImg').src = _photos[_lightboxIdx].url;
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') lightboxNav(-1);
+      if (e.key === 'ArrowRight') lightboxNav(1);
+    });
+
+    // ── REPORT SİSTEMİ ──────────────────────────────────
+    function toggleReportForm() {
+      var f = document.getElementById('reportForm');
+      f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function submitReport() {
+      var token = localStorage.getItem('token');
+      if (!token) { alert('Bildirmek için giriş yapmalısın.'); return; }
+      if (!_postId) return;
+      var reason = document.querySelector('input[name="reportReason"]:checked')?.value || 'other';
+      var msg = document.getElementById('reportMsg');
+      try {
+        var res = await fetch(API_BASE + '/api/posts/' + _postId + '/report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ reason })
+        });
+        var data = await res.json();
+        msg.textContent = res.ok ? '✅ ' + data.message : '⚠️ ' + (data.error || 'Hata oluştu.');
+        msg.style.color = res.ok ? '#2a7a4b' : '#c84b2f';
+        msg.style.display = 'block';
+        if (res.ok) setTimeout(toggleReportForm, 2000);
+      } catch(e) {
+        msg.textContent = 'Bağlantı hatası.'; msg.style.color = '#c84b2f'; msg.style.display = 'block';
+      }
+    }
+
+    // ── YAZAR AKSİYONLARI ────────────────────────────
+    var _currentPost = null;
+
+    function showAuthorActions(post) {
+      var user = JSON.parse(localStorage.getItem('user') || 'null');
+      if (user && post && String(user.id) === String(post.author_id)) {
+        document.getElementById('authorActions').style.display = 'block';
+        document.getElementById('photoUploadSection').style.display = 'block';
+        _currentPost = post;
+      }
+    }
+
+    function openEditModal() {
+      if (!_currentPost) return;
+      var p = _currentPost;
+      document.getElementById('editTitle').value    = p.title || '';
+      document.getElementById('editContent').value  = p.content || '';
+      document.getElementById('editVenue').value    = p.venue_name || '';
+      document.getElementById('editCategory').value = p.category || '';
+      document.getElementById('editPrice').value    = p.price || '';
+      document.getElementById('editUnsaid').value   = p.unsaid_note || '';
+      document.getElementById('editMsg').style.display = 'none';
+      document.getElementById('editModal').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+      document.body.style.overflow = '';
+    }
+
+    async function saveEdit() {
+      var token = localStorage.getItem('token');
+      if (!token || !_currentPost) return;
+      var msg = document.getElementById('editMsg');
+      var title   = document.getElementById('editTitle').value.trim();
+      var content = document.getElementById('editContent').value.trim();
+      var unsaid  = document.getElementById('editUnsaid').value.trim();
+      if (!title)   { msg.textContent = 'Başlık zorunlu!'; msg.style.color='#c84b2f'; msg.style.display='block'; return; }
+      if (!content) { msg.textContent = 'İçerik zorunlu!'; msg.style.color='#c84b2f'; msg.style.display='block'; return; }
+      if (!unsaid)  { msg.textContent = '"Kimsenin söylemediği şey" zorunlu!'; msg.style.color='#c84b2f'; msg.style.display='block'; return; }
+
+      try {
+        var res = await fetch(API_BASE + '/api/posts/' + _currentPost.id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({
+            title, content, unsaid_note: unsaid,
+            venue_name: document.getElementById('editVenue').value.trim() || null,
+            category:   document.getElementById('editCategory').value || null,
+            price:      document.getElementById('editPrice').value.trim() || null,
+            visit_type: _currentPost.visit_type || 'visitor',
+            is_owner:   _currentPost.is_owner || 0,
+            excerpt:    _currentPost.excerpt || null
+          })
+        });
+        var data = await res.json();
+        if (res.ok) {
+          msg.textContent = '✅ ' + data.message;
+          msg.style.color = '#2a7a4b'; msg.style.display = 'block';
+          setTimeout(function() { closeEditModal(); location.reload(); }, 1500);
+        } else {
+          msg.textContent = data.error || 'Hata oluştu.';
+          msg.style.color = '#c84b2f'; msg.style.display = 'block';
+        }
+      } catch(e) {
+        msg.textContent = 'Bağlantı hatası.'; msg.style.color='#c84b2f'; msg.style.display='block';
+      }
+    }
+
+    async function deleteMyPost() {
+      if (!_currentPost) return;
+      if (!confirm('Bu yazıyı silmek istediğinizden emin misiniz?')) return;
+      var token = localStorage.getItem('token');
+      try {
+        var res = await fetch(API_BASE + '/api/posts/' + _currentPost.id, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        var data = await res.json();
+        if (res.ok) {
+          alert('Yazı silindi.');
+          window.location.href = '/';
+        } else {
+          alert(data.error || 'Hata oluştu.');
+        }
+      } catch(e) {
+        alert('Bağlantı hatası.');
+      }
+    }
+
+    loadArticle();
+  </script>
+
+  <!-- DÜZENLE MODALİ -->
+  <div id="editModal" style="display:none;position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 20px;">
+    <div style="background:#faf8f4;width:100%;max-width:640px;padding:40px;border-radius:4px;margin:auto;position:relative;">
+      <button onclick="closeEditModal()" style="position:absolute;top:16px;right:20px;background:none;border:none;font-size:24px;cursor:pointer;color:#888;">×</button>
+      <h2 style="font-size:20px;font-weight:700;margin-bottom:24px;">Yazıyı Düzenle</h2>
+      <div style="display:grid;gap:14px;">
+        <div>
+          <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;">Başlık *</label>
+          <input id="editTitle" type="text" style="width:100%;padding:12px;border:1px solid #e0dbd4;border-radius:4px;font-size:14px;font-family:inherit;outline:none;">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;">Mekan Adı</label>
+            <input id="editVenue" type="text" style="width:100%;padding:12px;border:1px solid #e0dbd4;border-radius:4px;font-size:14px;font-family:inherit;outline:none;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;">Kategori</label>
+            <select id="editCategory" style="width:100%;padding:12px;border:1px solid #e0dbd4;border-radius:4px;font-size:14px;font-family:inherit;outline:none;">
+              <option value="">-- Seç --</option>
+              <option value="yemek">Yemek</option>
+              <option value="gece-hayati">Gece Hayatı</option>
+              <option value="gizli-yer">Gizli Yer</option>
+              <option value="konaklama">Konaklama</option>
+              <option value="ulasim">Ulaşım</option>
+              <option value="kultur">Kültür & Tarih</option>
+              <option value="doga">Doğa</option>
+              <option value="genel">Genel</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;">Fiyat</label>
+          <input id="editPrice" type="text" placeholder="örn: €12, Ücretsiz" style="width:100%;padding:12px;border:1px solid #e0dbd4;border-radius:4px;font-size:14px;font-family:inherit;outline:none;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;">İçerik *</label>
+          <textarea id="editContent" rows="8" style="width:100%;padding:12px;border:1px solid #e0dbd4;border-radius:4px;font-size:14px;font-family:inherit;outline:none;resize:vertical;line-height:1.6;"></textarea>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;color:#c84b2f;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;font-weight:700;">Kimsenin Söylemediği Şey *</label>
+          <textarea id="editUnsaid" rows="3" style="width:100%;padding:12px;border:2px solid #c84b2f;border-radius:4px;font-size:14px;font-family:inherit;outline:none;resize:vertical;background:#fff9f7;"></textarea>
+        </div>
+        <div id="editMsg" style="display:none;font-size:13px;padding:10px;border-radius:4px;background:#f5f5f5;"></div>
+        <button onclick="saveEdit()" style="padding:14px;background:#c84b2f;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px;font-weight:600;">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="photoLightbox">
+    <button class="lightbox-close" onclick="closeLightbox()">×</button>
+    <button class="lightbox-nav" id="lightboxPrev" onclick="lightboxNav(-1)">‹</button>
+    <img id="lightboxImg" src="" alt="">
+    <button class="lightbox-nav" id="lightboxNext" onclick="lightboxNav(1)">›</button>
+  </div>
+
+</body>
+</html>

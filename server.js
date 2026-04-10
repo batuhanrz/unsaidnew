@@ -257,6 +257,17 @@ async function initDB() {
     await safeAlter(`ALTER TABLE posts ADD COLUMN is_owner TINYINT(1) DEFAULT 0`);
     await safeAlter(`ALTER TABLE posts ADD COLUMN report_count INT DEFAULT 0`);
 
+    // post_reports
+    await db.query(`CREATE TABLE IF NOT EXISTS post_reports (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      post_id INT NOT NULL,
+      reason VARCHAR(100) DEFAULT 'other',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_report (user_id, post_id),
+      FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+    )`);
+
     // post_photos
     await db.query(`CREATE TABLE IF NOT EXISTS post_photos (
       id INT AUTO_INCREMENT PRIMARY KEY,

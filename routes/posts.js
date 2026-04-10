@@ -32,13 +32,19 @@ router.get('/', async (req, res) => {
         u.username, u.full_name,
         co.name  AS country_name,
         co.flag_emoji,
-        ci.name  AS city_name
+        ci.name  AS city_name,
+        COUNT(DISTINCT l.id) AS like_count,
+        COUNT(DISTINCT s.id) AS save_count,
+        (COUNT(DISTINCT s.id) * 3 + COUNT(DISTINCT l.id) * 1 - p.report_count * 5) AS score
       FROM posts p
       LEFT JOIN users    u  ON u.id  = p.author_id
       LEFT JOIN countries co ON co.id = p.country_id
       LEFT JOIN cities   ci ON ci.id = p.city_id
+      LEFT JOIN likes    l  ON l.post_id = p.id
+      LEFT JOIN saves    s  ON s.post_id = p.id
       ${whereClause}
-      ORDER BY COALESCE(p.published_at, p.created_at) DESC
+      GROUP BY p.id
+      ORDER BY score DESC, COALESCE(p.published_at, p.created_at) DESC
       LIMIT ? OFFSET ?
     `, params);
 
@@ -265,6 +271,28 @@ router.put('/:id', authMiddleware, async (req, res) => {
      unsaid_note.trim(), visit_type||'visitor', is_owner?1:0, cover_image||null, newStatus, req.params.id]
   );
   res.json({ message: newStatus === 'pending' ? 'Yazı güncellendi, tekrar onay bekliyor.' : 'Yazı güncellendi.' });
+});
+
+
+// ── Yazı bildir (report) ────────────────────────────────
+router.post('/:id/report', authMiddleware, async (req, res) => {
+  const postId = parseInt(req.params.id);
+  const userId = req.user.id;
+
+  // Aynı kullanıcı birden fazla report yapamaz
+  const [existing] = await db.query(
+    'SELECT id FROM post_reports WHERE user_id = ? AND post_id = ?', [userId, postId]
+  );
+  if (existing.length) return res.status(400).json({ error: 'Bu yazıyı zaten bildirdiniz.' });
+
+  const { reason } = req.body;
+  await db.query(
+    'INSERT INTO post_reports (user_id, post_id, reason) VALUES (?, ?, ?)',
+    [userId, postId, reason || 'other']
+  );
+  await db.query('UPDATE posts SET report_count = report_count + 1 WHERE id = ?', [postId]);
+
+  res.json({ message: 'Yazı bildirildi. Teşekkürler.' });
 });
 
 module.exports = router;
