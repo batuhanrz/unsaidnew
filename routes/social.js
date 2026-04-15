@@ -80,7 +80,7 @@ router.get('/posts/:id/likes', async (req, res) => {
 router.get('/posts/:id/comments', async (req, res) => {
   const postId = parseInt(req.params.id);
   const [comments] = await db.query(`
-    SELECT c.id, c.content, c.created_at,
+    SELECT c.id, c.content, c.created_at, c.user_id,
            u.username, u.full_name, u.avatar_url
     FROM comments c
     LEFT JOIN users u ON u.id = c.user_id
