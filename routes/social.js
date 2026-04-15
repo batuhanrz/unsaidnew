@@ -33,6 +33,11 @@ router.post('/posts/:id/like', authMiddleware, async (req, res) => {
     return res.json({ liked: false, count });
   } else {
     // Beğen
+    // Kendi yazısını beğenemesin
+    const [[postCheck]] = await db.query('SELECT author_id FROM posts WHERE id = ?', [postId]);
+    if (postCheck && postCheck.author_id === userId)
+      return res.status(400).json({ error: 'Kendi yazını beğenemezsin.' });
+
     await db.query('INSERT INTO likes (user_id, post_id) VALUES (?, ?)', [userId, postId]);
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM likes WHERE post_id = ?', [postId]);
     // Bildirim: yazı sahibine
@@ -96,11 +101,11 @@ router.post('/posts/:id/comments', authMiddleware, async (req, res) => {
     "INSERT INTO comments (post_id, user_id, content, status) VALUES (?, ?, ?, 'approved')",
     [postId, req.user.id, content]
   );
-  // Bildirim: yazı sahibine
+  // Bildirim: yazı sahibine (kendi yazısına yorum yapınca gitmesin)
   try {
     const [[post]] = await db.query('SELECT author_id, title FROM posts WHERE id = ?', [postId]);
     const [[from]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [req.user.id]);
-    if (post && from) {
+    if (post && from && post.author_id !== req.user.id) {
       const fromName = from.full_name || from.username;
       await createNotif(post.author_id, req.user.id, 'comment', postId, fromName + ' yazına yorum yaptı: ' + content.substring(0,50));
     }
@@ -233,6 +238,11 @@ router.post('/posts/:id/save', authMiddleware, async (req, res) => {
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM saves WHERE post_id = ?', [postId]);
     return res.json({ saved: false, count });
   } else {
+    // Kendi yazısını kaydedemezsin
+    const [[savePostCheck]] = await db.query('SELECT author_id FROM posts WHERE id = ?', [postId]);
+    if (savePostCheck && savePostCheck.author_id === userId)
+      return res.status(400).json({ error: 'Kendi yazını kaydedemezsin.' });
+
     await db.query('INSERT INTO saves (user_id, post_id) VALUES (?, ?)', [userId, postId]);
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM saves WHERE post_id = ?', [postId]);
     try {
