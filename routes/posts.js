@@ -103,10 +103,7 @@ router.post('/', authMiddleware, async (req, res) => {
     + '-' + Date.now();
 
   let finalExcerpt = excerpt || null;
-  if (free_country || free_city) {
-    const location = [free_country, free_city].filter(Boolean).join(' · ');
-    finalExcerpt = (excerpt ? excerpt + ' ' : '') + '[' + location + ']';
-  }
+  // Konum bilgisini excerpt'e ekleme — ayrı alanlarda (country_name, city_name) gösteriliyor
 
   const [result] = await db.query(
     `INSERT INTO posts
