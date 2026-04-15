@@ -2,6 +2,17 @@ const router = require('express').Router();
 const db = require('../config/db');
 const { authMiddleware, optionalAuth } = require('../middleware/auth');
 
+// Bildirim helper
+async function createNotif(userId, fromUserId, type, postId, message) {
+  if (!userId || userId === fromUserId) return;
+  try {
+    await db.query(
+      'INSERT INTO notifications (user_id, from_user_id, type, post_id, message) VALUES (?,?,?,?,?)',
+      [userId, fromUserId, type, postId || null, message || null]
+    );
+  } catch(e) {}
+}
+
 // ═══════════════════════════════════════
 //  BEĞENİ SİSTEMİ
 // ═══════════════════════════════════════
@@ -24,6 +35,15 @@ router.post('/posts/:id/like', authMiddleware, async (req, res) => {
     // Beğen
     await db.query('INSERT INTO likes (user_id, post_id) VALUES (?, ?)', [userId, postId]);
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM likes WHERE post_id = ?', [postId]);
+    // Bildirim: yazı sahibine
+    try {
+      const [[post]] = await db.query('SELECT author_id, title FROM posts WHERE id = ?', [postId]);
+      const [[from]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [userId]);
+      if (post && from) {
+        const fromName = from.full_name || from.username;
+        await createNotif(post.author_id, userId, 'like', postId, fromName + ' yazını beğendi: ' + post.title);
+      }
+    } catch(e) {}
     return res.json({ liked: true, count });
   }
 });
@@ -76,6 +96,15 @@ router.post('/posts/:id/comments', authMiddleware, async (req, res) => {
     "INSERT INTO comments (post_id, user_id, content, status) VALUES (?, ?, ?, 'approved')",
     [postId, req.user.id, content]
   );
+  // Bildirim: yazı sahibine
+  try {
+    const [[post]] = await db.query('SELECT author_id, title FROM posts WHERE id = ?', [postId]);
+    const [[from]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [req.user.id]);
+    if (post && from) {
+      const fromName = from.full_name || from.username;
+      await createNotif(post.author_id, req.user.id, 'comment', postId, fromName + ' yazına yorum yaptı: ' + content.substring(0,50));
+    }
+  } catch(e) {}
 
   const [rows] = await db.query(`
     SELECT c.id, c.content, c.created_at, u.username, u.full_name
@@ -206,6 +235,14 @@ router.post('/posts/:id/save', authMiddleware, async (req, res) => {
   } else {
     await db.query('INSERT INTO saves (user_id, post_id) VALUES (?, ?)', [userId, postId]);
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM saves WHERE post_id = ?', [postId]);
+    try {
+      const [[post]] = await db.query('SELECT author_id, title FROM posts WHERE id = ?', [postId]);
+      const [[from]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [userId]);
+      if (post && from) {
+        const fromName = from.full_name || from.username;
+        await createNotif(post.author_id, userId, 'save', postId, fromName + ' yazını kaydetti: ' + post.title);
+      }
+    } catch(e) {}
     return res.json({ saved: true, count });
   }
 });
