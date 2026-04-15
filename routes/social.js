@@ -211,6 +211,63 @@ router.get('/profile', authMiddleware, async (req, res) => {
   res.json({ ...users[0], posts, likeCount });
 });
 
+// Public profil (username ile)
+router.get('/profile/:username', async (req, res) => {
+  try {
+    const [users] = await db.query(
+      'SELECT id, username, full_name, bio, avatar_url, created_at FROM users WHERE username = ?',
+      [req.params.username]
+    );
+    if (!users.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    const u = users[0];
+
+    const [posts] = await db.query(`
+      SELECT p.id, p.title, p.slug, p.excerpt, p.published_at, p.views,
+             co.name AS country_name, co.flag_emoji, ci.name AS city_name,
+             COUNT(DISTINCT l.id) AS like_count, COUNT(DISTINCT s.id) AS save_count
+      FROM posts p
+      LEFT JOIN countries co ON co.id = p.country_id
+      LEFT JOIN cities ci ON ci.id = p.city_id
+      LEFT JOIN likes l ON l.post_id = p.id
+      LEFT JOIN saves s ON s.post_id = p.id
+      WHERE p.author_id = ? AND p.status = 'published'
+      GROUP BY p.id
+      ORDER BY p.published_at DESC
+    `, [u.id]);
+
+    const [[{ likeCount }]] = await db.query(
+      'SELECT COUNT(*) AS likeCount FROM likes l JOIN posts p ON p.id = l.post_id WHERE p.author_id = ?',
+      [u.id]
+    );
+    const [[{ followerCount }]] = await db.query(
+      'SELECT COUNT(*) AS followerCount FROM follows WHERE following_id = ?', [u.id]
+    );
+    const [[{ followingCount }]] = await db.query(
+      'SELECT COUNT(*) AS followingCount FROM follows WHERE follower_id = ?', [u.id]
+    );
+
+    // Puan hesapla
+    const [[{ totalPoints }]] = await db.query(`
+      SELECT COALESCE(
+        COUNT(DISTINCT p.id) * 2 +
+        SUM(sc.sc) * 10 +
+        SUM(lc.lc) * 3 +
+        SUM(cc.cc) * 5, 0
+      ) AS totalPoints
+      FROM posts p
+      LEFT JOIN (SELECT post_id, COUNT(*) AS sc FROM saves GROUP BY post_id) sc ON sc.post_id = p.id
+      LEFT JOIN (SELECT post_id, COUNT(*) AS lc FROM likes GROUP BY post_id) lc ON lc.post_id = p.id
+      LEFT JOIN (SELECT post_id, COUNT(*) AS cc FROM comments WHERE status='approved' GROUP BY post_id) cc ON cc.post_id = p.id
+      WHERE p.author_id = ? AND p.status = 'published'
+    `, [u.id]);
+
+    res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints });
+  } catch(e) {
+    console.error(e);
+    res.status(500).json({ error: 'Profil yüklenemedi.' });
+  }
+});
+
 // Profil güncelle
 router.put('/profile', authMiddleware, async (req, res) => {
   const full_name = (req.body.full_name || '').trim().substring(0, 100);
