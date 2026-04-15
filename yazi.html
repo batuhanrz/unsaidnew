@@ -286,6 +286,7 @@
                 <span>✍️ ${author}</span>
                 <span>📅 ${date}</span>
                 <span>👁 ${post.views || 0} görüntülenme</span>
+                <button id='followAuthorBtn' onclick='toggleFollowAuthor()' style='display:none;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.4);color:#fff;padding:4px 14px;border-radius:100px;font-size:12px;cursor:pointer;font-family:inherit;'>Takip Et</button>
               </div>
             </div>
           </div>
@@ -306,7 +307,7 @@
             <!-- UNSAID KUTUSU -->
             ${post.unsaid_note ? `
             <div style="margin:40px 0;padding:24px 28px;background:#fff9f7;border-left:4px solid #c84b2f;border-radius:0 8px 8px 0;">
-              <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c84b2f;font-weight:700;margin-bottom:10px;">⚠️ Kimsenin Söylemediği Şey</div>
+              <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c84b2f;font-weight:700;margin-bottom:10px;" id="unsaidBoxLabel">⚠️ Kimsenin Söylemediği Şey</div>
               <p style="font-size:15px;line-height:1.7;color:#2a2828;margin:0;">${post.unsaid_note}</p>
             </div>` : ''}
 
@@ -391,14 +392,23 @@
 
             <!-- YORUMLAR -->
             <div class="comments-section">
-              <div class="comments-title">Yorumlar</div>
-              <div id="commentsList"></div>
-              <div class="comment-form" id="commentForm" style="display:none;">
-                <textarea class="comment-input" id="commentInput" rows="3" placeholder="Yorumunu yaz..."></textarea>
-                <button class="btn-comment" onclick="submitComment()">Gönder</button>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+                <div class="comments-title" id="commentsTitle">Yorumlar <span id="commentCount" style="font-size:14px;color:var(--muted);font-weight:400;"></span></div>
               </div>
-              <div id="commentLogin" style="display:none;font-size:13px;color:var(--muted);margin-top:16px;">
-                Yorum yapmak için <a href="#" onclick="openLoginModal();return false;" style="color:var(--accent);">giriş yap</a>.
+              <div id="commentsList"></div>
+              <div class="comment-form" id="commentForm" style="display:none;margin-top:24px;">
+                <div style="display:flex;gap:12px;align-items:flex-start;">
+                  <div style="width:36px;height:36px;border-radius:50%;background:#c84b2f;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0;" id="commentAvatar">?</div>
+                  <div style="flex:1;">
+                    <textarea class="comment-input" id="commentInput" rows="3" placeholder="Deneyimini paylaş, soru sor..."></textarea>
+                    <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                      <button class="btn-comment" onclick="submitComment()">Gönder →</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div id="commentLogin" style="display:none;font-size:13px;color:var(--muted);margin-top:16px;padding:16px;background:#f7f5f0;border-radius:8px;text-align:center;">
+                Yorum yapmak için <a href="#" onclick="openLoginModal();return false;" style="color:var(--accent);font-weight:600;">giriş yap</a>.
               </div>
             </div>
           </div>
@@ -409,6 +419,7 @@
 
         // Yazar aksiyonlarını göster
         showAuthorActions(post);
+        initFollowBtn(post.author_id);
 
         // Beğeni & yorum yükle
         loadLikes();
@@ -420,6 +431,11 @@
         // Yorum formu
         const token = localStorage.getItem('token');
         document.getElementById('commentForm').style.display  = token ? 'block' : 'none';
+        if (token) {
+          const u = JSON.parse(localStorage.getItem('user') || 'null');
+          const avatarEl = document.getElementById('commentAvatar');
+          if (avatarEl && u) avatarEl.textContent = (u.full_name || u.username || '?').charAt(0).toUpperCase();
+        }
         document.getElementById('commentLogin').style.display = token ? 'none'  : 'block';
 
       } catch(e) {
@@ -556,19 +572,54 @@
       try {
         const res      = await fetch(API_BASE + '/api/posts/' + _postId + '/comments');
         const comments = await res.json();
+        const countEl  = document.getElementById('commentCount');
+        if (countEl) countEl.textContent = '(' + comments.length + ')';
+
         if (!comments.length) {
-          list.innerHTML = '<div style="color:var(--muted);font-size:14px;padding:16px 0;">Henüz yorum yok. İlk yorumu sen yap!</div>';
+          list.innerHTML = '<div style="color:var(--muted);font-size:14px;padding:20px 0;text-align:center;border:1px dashed #e0dbd4;border-radius:8px;">Henüz yorum yok. İlk yorumu sen yap!</div>';
           return;
         }
-        list.innerHTML = comments.map(c => `
-          <div class="comment-item">
-            <div class="comment-header">
-              <span class="comment-author">${c.full_name || c.username || 'Anonim'}</span>
-              <span class="comment-date">${new Date(c.created_at).toLocaleDateString('tr-TR')}</span>
-            </div>
-            <div class="comment-text">${c.content}</div>
-          </div>
-        `).join('');
+
+        const user = JSON.parse(localStorage.getItem('user') || 'null');
+        list.innerHTML = comments.map(c => {
+          const name   = c.full_name || c.username || 'Anonim';
+          const initials = name.charAt(0).toUpperCase();
+          const isOwn  = user && String(user.id) === String(c.user_id);
+          const date   = new Date(c.created_at).toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' });
+          var deleteBtn = isOwn
+            ? '<button onclick="deleteComment(' + c.id + ')" style="background:none;border:none;color:#ccc;cursor:pointer;font-size:12px;padding:2px 6px;border-radius:4px;">Sil</button>'
+            : '';
+          var currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+          var isOwnComment = currentUser && String(currentUser.id) === String(c.user_id);
+          var followBtn = '';
+          if (currentUser && c.user_id && !isOwnComment) {
+            followBtn = '<button onclick="toggleFollowUser(' + c.user_id + ', this)" style="background:none;border:1px solid #e0dbd4;border-radius:100px;padding:2px 10px;font-size:11px;cursor:pointer;color:var(--muted);margin-left:8px;font-family:inherit;">Takip Et</button>';
+          }
+
+          return '<div class="comment-item" style="display:flex;gap:12px;align-items:flex-start;padding:16px 0;border-bottom:1px solid #f0ece6;">'
+            + '<div style="width:36px;height:36px;border-radius:50%;background:#c84b2f;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0;">' + initials + '</div>'
+            + '<div style="flex:1;">'
+            + '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">'
+            + '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><span class="comment-author">' + name + '</span>'
+            + '<span style="font-size:12px;color:var(--muted);">' + date + '</span>'
+            + followBtn + '</div>'
+            + deleteBtn
+            + '</div>'
+            + '<div class="comment-text">' + c.content + '</div>'
+            + '</div></div>';
+        }).join('');
+      } catch(e) {}
+    }
+
+    async function deleteComment(id) {
+      const token = localStorage.getItem('token');
+      if (!token || !confirm('Yorumu silmek istiyor musun?')) return;
+      try {
+        const res = await fetch(API_BASE + '/api/comments/' + id, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (res.ok) loadComments();
       } catch(e) {}
     }
 
@@ -823,6 +874,68 @@
         alert('Bağlantı hatası.');
       }
     }
+
+    // ── TAKİP SİSTEMİ ─────────────────────────────────────
+    var _postAuthorId2 = null;
+
+    async function initFollowBtn(authorId) {
+      _postAuthorId2 = authorId;
+      var token = localStorage.getItem('token');
+      var user  = JSON.parse(localStorage.getItem('user') || 'null');
+      var btn   = document.getElementById('followAuthorBtn');
+      if (!btn || !token || !user) return;
+      if (String(user.id) === String(authorId)) return; // Kendi yazısı
+
+      btn.style.display = 'inline-block';
+      try {
+        var res  = await fetch(API_BASE + '/api/users/' + authorId + '/follow-status', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        var data = await res.json();
+        btn.textContent = data.following ? 'Takiptesin ✓' : 'Takip Et';
+        btn.style.background = data.following ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.15)';
+      } catch(e) {}
+    }
+
+    async function toggleFollowUser(userId, btn) {
+      var token = localStorage.getItem('token');
+      if (!token) { alert('Takip etmek için giriş yapman gerekiyor.'); return; }
+      try {
+        var res  = await fetch(API_BASE + '/api/users/' + userId + '/follow', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        var data = await res.json();
+        if (res.ok) {
+          // Aynı kullanıcının tüm butonlarını güncelle
+          var allBtns = document.querySelectorAll('button[data-uid="' + userId + '"]');
+          allBtns.forEach(function(b) {
+            b.textContent = data.following ? 'Takiptesin ✓' : 'Takip Et';
+            b.style.color = data.following ? '#2a7a4b' : 'var(--muted)';
+            b.style.borderColor = data.following ? '#2a7a4b' : '#e0dbd4';
+          });
+        }
+      } catch(e) {}
+    }
+
+    async function toggleFollowAuthor() {
+      var token = localStorage.getItem('token');
+      if (!token || !_postAuthorId2) return;
+      var btn = document.getElementById('followAuthorBtn');
+      try {
+        var res  = await fetch(API_BASE + '/api/users/' + _postAuthorId2 + '/follow', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        var data = await res.json();
+        btn.textContent = data.following ? 'Takiptesin ✓' : 'Takip Et';
+      } catch(e) {}
+    }
+
+    // Dil uygula
+    var _lang = localStorage.getItem('lang') || 'tr';
+    var unsaidLabel = document.getElementById('unsaidBoxLabel');
+    if (unsaidLabel) unsaidLabel.textContent = _lang === 'en' ? '⚠️ The Unsaid Thing' : '⚠️ Kimsenin Söylemediği Şey';
 
     loadArticle();
   </script>
