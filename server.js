@@ -93,6 +93,7 @@ app.use('/api/posts',   require('./routes/posts'));
 app.use('/api',         require('./routes/social'));
 app.use('/api',         require('./routes/content'));
 app.use('/api',         require('./routes_leaderboard'));
+app.use('/api',         require('./routes_follow'));
 
 // ─── SAĞLIK KONTROLÜ ───────────────────────────
 app.get('/api/health', (req, res) => {
@@ -315,6 +316,33 @@ async function initDB() {
     await safeAlter(`ALTER TABLE tips ADD COLUMN upvote_count INT DEFAULT 0`);
     await safeAlter(`ALTER TABLE secrets ADD COLUMN author_id INT`);
     await safeAlter(`ALTER TABLE secrets ADD COLUMN upvote_count INT DEFAULT 0`);
+
+
+    // follows
+    await db.query(`CREATE TABLE IF NOT EXISTS follows (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      follower_id INT NOT NULL,
+      following_id INT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_follow (follower_id, following_id),
+      FOREIGN KEY (follower_id)  REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE
+    )`);
+
+    // notifications
+    await db.query(`CREATE TABLE IF NOT EXISTS notifications (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id     INT NOT NULL,
+      from_user_id INT,
+      type        ENUM('like','comment','save','follow') NOT NULL,
+      post_id     INT DEFAULT NULL,
+      message     VARCHAR(255),
+      is_read     TINYINT(1) DEFAULT 0,
+      created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id)      REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE SET NULL,
+      FOREIGN KEY (post_id)      REFERENCES posts(id) ON DELETE CASCADE
+    )`);
 
     console.log('✅ Schema güncellemeleri tamamlandı');
   } catch(e) {
