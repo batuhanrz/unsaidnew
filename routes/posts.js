@@ -258,10 +258,37 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
         const [existing] = await db.query('SELECT id FROM cities WHERE slug = ?', [slug]);
         if (existing.length) {
           finalCityId = existing[0].id;
+          // Şehrin kapak fotoğrafı yoksa Unsplash'ten çek
+          if (!existing[0].cover_image && process.env.UNSPLASH_ACCESS_KEY) {
+            try {
+              const trToEn = {'İstanbul':'Istanbul','Ankara':'Ankara','İzmir':'Izmir','Bursa':'Bursa','Antalya':'Antalya','Hollanda':'Netherlands','Almanya':'Germany'};
+              const q = encodeURIComponent((trToEn[freeCity] || freeCity) + ' city travel');
+              const uRes = await fetch(`https://api.unsplash.com/search/photos?query=${q}&per_page=1&orientation=landscape`, {
+                headers: { 'Authorization': `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` }
+              });
+              const uData = await uRes.json();
+              if (uData.results && uData.results[0]) {
+                await db.query('UPDATE cities SET cover_image = ? WHERE id = ?', [uData.results[0].urls.regular, existing[0].id]);
+              }
+            } catch(e) {}
+          }
         } else {
+          // Yeni şehir — Unsplash'ten kapak çek
+          let cityCover = null;
+          if (process.env.UNSPLASH_ACCESS_KEY) {
+            try {
+              const trToEn = {'İstanbul':'Istanbul','Ankara':'Ankara','İzmir':'Izmir','Bursa':'Bursa','Antalya':'Antalya'};
+              const q = encodeURIComponent((trToEn[freeCity] || freeCity) + ' city travel');
+              const uRes = await fetch(`https://api.unsplash.com/search/photos?query=${q}&per_page=1&orientation=landscape`, {
+                headers: { 'Authorization': `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` }
+              });
+              const uData = await uRes.json();
+              if (uData.results && uData.results[0]) cityCover = uData.results[0].urls.regular;
+            } catch(e) {}
+          }
           const [r] = await db.query(
-            'INSERT INTO cities (country_id, name, slug, is_active) VALUES (?, ?, ?, 1)',
-            [finalCountryId, freeCity, slug]
+            'INSERT INTO cities (country_id, name, slug, cover_image, is_active) VALUES (?, ?, ?, ?, 1)',
+            [finalCountryId, freeCity, slug, cityCover]
           );
           finalCityId = r.insertId;
         }
