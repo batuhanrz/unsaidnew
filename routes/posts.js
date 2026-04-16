@@ -20,8 +20,14 @@ router.get('/', async (req, res) => {
     })();
 
     const status = req.query.status || (isAdmin ? 'all' : 'published');
-    const whereClause = status === 'all' ? '' : 'WHERE p.status = ?';
-    const params = status === 'all' ? [limit, offset] : [status, limit, offset];
+    const countrySlug = req.query.country || null;
+
+    let conditions = [];
+    let params = [];
+    if (status !== 'all') { conditions.push('p.status = ?'); params.push(status); }
+    if (countrySlug)       { conditions.push('co.slug = ?');  params.push(countrySlug); }
+    const whereClause = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
+    params.push(limit, offset);
 
     const [posts] = await db.query(`
       SELECT
