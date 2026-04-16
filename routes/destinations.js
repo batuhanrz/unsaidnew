@@ -9,9 +9,13 @@ const { authMiddleware, adminOnly } = require('../middleware/auth');
 // Tüm ülkeleri getir (şehir sayısıyla birlikte)
 router.get('/countries', async (req, res) => {
   const [rows] = await db.query(`
-    SELECT c.*, COUNT(ci.id) AS city_count
+    SELECT c.*, 
+           COUNT(DISTINCT ci.id) AS city_count,
+           COUNT(DISTINCT CASE WHEN p.city_id IS NOT NULL THEN p.city_id ELSE NULL END) AS written_city_count,
+           COUNT(DISTINCT p.id) AS post_count
     FROM countries c
     LEFT JOIN cities ci ON ci.country_id = c.id AND ci.is_active = 1
+    LEFT JOIN posts p ON p.country_id = c.id AND p.status = 'published'
     WHERE c.is_active = 1
     GROUP BY c.id
     ORDER BY c.sort_order, c.name
