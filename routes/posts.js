@@ -108,11 +108,13 @@ router.post('/', authMiddleware, async (req, res) => {
   const [result] = await db.query(
     `INSERT INTO posts
       (author_id, title, slug, excerpt, content, cover_image, country_id, city_id,
+       free_country, free_city, free_flag,
        venue_name, category, price, unsaid_note, visit_type, is_owner, status)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')`,
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')`,
     [
       req.user.id, title, slug, finalExcerpt, content, cover_image||null,
       country_id||null, city_id||null,
+      free_country||null, free_city||null, free_flag||null,
       venue_name||null, category||null, price||null,
       unsaid_note.trim(),
       visit_type || 'visitor',
@@ -150,20 +152,21 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
   // Yayınlanırken ülke/şehir otomatik DB'ye ekle
   if (status === 'published') {
     const [postRows] = await db.query(
-      'SELECT id, title, country_id, city_id, excerpt FROM posts WHERE id = ?',
+      'SELECT id, title, country_id, city_id, excerpt, free_country, free_city, free_flag FROM posts WHERE id = ?',
       [req.params.id]
     );
     const post = postRows[0];
 
     if (post) {
-      // Excerpt'ten free_country ve free_city çıkar (varsa)
-      let freeCountry = null, freeCity = null;
-      if (post.excerpt) {
+      // free_country / free_city kolonlarından veya excerpt'ten çıkar
+      let freeCountry = post.free_country || null;
+      let freeCity    = post.free_city    || null;
+      if (!freeCountry && post.excerpt) {
         const m = post.excerpt.match(/\[([^\]]+)\]/);
         if (m) {
           const parts = m[1].split(' · ');
-          freeCountry = parts[0] || null;
-          freeCity    = parts[1] || null;
+          freeCountry = freeCountry || parts[0] || null;
+          freeCity    = freeCity    || parts[1] || null;
         }
       }
 
