@@ -101,9 +101,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // ─── TÜM DİĞER ROTLAR → index.html (SPA) ───────
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+// catch-all kaldırıldı — frontend Hostinger'da
 
 // ─── VERİTABANI TABLOLARINI OTO OLUŞTUR ────────
 const db = require('./config/db');
