@@ -94,6 +94,7 @@ app.use('/api',         require('./routes/social'));
 app.use('/api',         require('./routes/content'));
 app.use('/api',         require('./routes_leaderboard'));
 app.use('/api',         require('./routes_follow'));
+app.use('/api',         require('./routes_ai'));
 
 // ─── SAĞLIK KONTROLÜ ───────────────────────────
 app.get('/api/health', (req, res) => {
