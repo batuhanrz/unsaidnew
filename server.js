@@ -95,6 +95,7 @@ app.use('/api',         require('./routes/content'));
 app.use('/api',         require('./routes_leaderboard'));
 app.use('/api',         require('./routes_follow'));
 app.use('/api',         require('./routes_ai'));
+app.use('/api',         require('./routes_links'));
 
 // ─── SAĞLIK KONTROLÜ ───────────────────────────
 app.get('/api/health', (req, res) => {
@@ -345,6 +346,20 @@ async function initDB() {
       FOREIGN KEY (user_id)      REFERENCES users(id) ON DELETE CASCADE,
       FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE SET NULL,
       FOREIGN KEY (post_id)      REFERENCES posts(id) ON DELETE CASCADE
+    )`);
+
+
+    // post_links
+    await db.query(`CREATE TABLE IF NOT EXISTS post_links (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      post_id INT NOT NULL,
+      title VARCHAR(255) NOT NULL,
+      url VARCHAR(500) NOT NULL,
+      description VARCHAR(255),
+      link_type ENUM('konaklama','restoran','aktivite','ulasim','alisveris','diger') DEFAULT 'diger',
+      click_count INT DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
     )`);
 
     console.log('✅ Schema güncellemeleri tamamlandı');
