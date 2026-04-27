@@ -4,7 +4,7 @@ async function sendResendMail({ to, subject, html }) {
   if (!process.env.RESEND_API_KEY) return;
   return new Promise((resolve, reject) => {
     const body = JSON.stringify({
-      from: 'UnsaidAtlas <onboarding@resend.dev>',
+      from: 'UnsaidAtlas <noreply@batuhanriza.com>',
       to: [to],
       subject,
       html
