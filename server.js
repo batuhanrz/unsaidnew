@@ -97,6 +97,7 @@ app.use('/api',         require('./routes_follow'));
 app.use('/api',         require('./routes_ai'));
 app.use('/api',         require('./routes_links'));
 app.use('/api',         require('./routes_tips'));
+app.use('/api',         require('./routes_messages'));
 
 // ─── SAĞLIK KONTROLÜ ───────────────────────────
 app.get('/api/health', (req, res) => {
@@ -314,6 +315,29 @@ async function initDB() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       UNIQUE KEY unique_save (user_id, post_id),
       FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+    )`);
+
+    // conversations
+    await db.query(`CREATE TABLE IF NOT EXISTS conversations (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user1_id INT NOT NULL,
+      user2_id INT NOT NULL,
+      last_message_at TIMESTAMP NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_conv (user1_id, user2_id),
+      FOREIGN KEY (user1_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (user2_id) REFERENCES users(id) ON DELETE CASCADE
+    )`);
+
+    await db.query(`CREATE TABLE IF NOT EXISTS messages (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      conversation_id INT NOT NULL,
+      sender_id INT NOT NULL,
+      content TEXT NOT NULL,
+      is_read TINYINT(1) DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
+      FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
     )`);
 
     // tips & secrets
