@@ -96,6 +96,7 @@ app.use('/api',         require('./routes_leaderboard'));
 app.use('/api',         require('./routes_follow'));
 app.use('/api',         require('./routes_ai'));
 app.use('/api',         require('./routes_links'));
+app.use('/api',         require('./routes_tips'));
 
 // ─── SAĞLIK KONTROLÜ ───────────────────────────
 app.get('/api/health', (req, res) => {
@@ -348,6 +349,31 @@ async function initDB() {
       FOREIGN KEY (post_id)      REFERENCES posts(id) ON DELETE CASCADE
     )`);
 
+
+    // tips
+    await db.query(`CREATE TABLE IF NOT EXISTS tips (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      author_id INT NOT NULL,
+      title VARCHAR(255) NOT NULL,
+      content TEXT NOT NULL,
+      category ENUM('ulasim','yemek','konaklama','guzergah','para','guvenlik','kultur','teknoloji','genel') DEFAULT 'genel',
+      country_name VARCHAR(100),
+      city_name VARCHAR(100),
+      emoji VARCHAR(10),
+      status ENUM('pending','approved','rejected') DEFAULT 'pending',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
+    )`);
+
+    await db.query(`CREATE TABLE IF NOT EXISTS tip_likes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      tip_id INT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_tip_like (user_id, tip_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (tip_id) REFERENCES tips(id) ON DELETE CASCADE
+    )`);
 
     // post_links
     await db.query(`CREATE TABLE IF NOT EXISTS post_links (
