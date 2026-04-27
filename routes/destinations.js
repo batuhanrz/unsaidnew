@@ -88,23 +88,9 @@ router.get('/cities/:slug', async (req, res) => {
 
   const city = cities[0];
 
-  // İpuçları
-  const [tips] = await db.query(
-    `SELECT t.*, u.username, u.avatar_url FROM tips t
-     JOIN users u ON u.id = t.author_id
-     WHERE t.city_id = ? AND t.status = 'approved'
-     ORDER BY t.upvote_count DESC`,
-    [city.id]
-  );
-
-  // Gizli noktalar
-  const [secrets] = await db.query(
-    `SELECT s.*, u.username FROM secrets s
-     JOIN users u ON u.id = s.author_id
-     WHERE s.city_id = ? AND s.status = 'approved'
-     ORDER BY s.upvote_count DESC`,
-    [city.id]
-  );
+  // İpuçları ve gizli noktalar kaldırıldı (ayrı routes'da)
+  const tips = [];
+  const secrets = [];
 
   // Blog yazıları
   const [posts] = await db.query(
