@@ -98,6 +98,7 @@ app.use('/api',         require('./routes_ai'));
 app.use('/api',         require('./routes_links'));
 app.use('/api',         require('./routes_tips'));
 app.use('/api',         require('./routes_messages'));
+app.use('/api',         require('./routes_match'));
 
 // ─── SAĞLIK KONTROLÜ ───────────────────────────
 app.get('/api/health', (req, res) => {
@@ -315,6 +316,20 @@ async function initDB() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       UNIQUE KEY unique_save (user_id, post_id),
       FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+    )`);
+
+    // travel_plans
+    await db.query(`CREATE TABLE IF NOT EXISTS travel_plans (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      country_name VARCHAR(100) NOT NULL,
+      city_name VARCHAR(100),
+      date_from DATE NOT NULL,
+      date_to DATE,
+      description VARCHAR(500),
+      travel_style ENUM('solo','cift','aile','grup','genel') DEFAULT 'genel',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )`);
 
     // conversations
