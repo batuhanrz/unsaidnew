@@ -348,12 +348,14 @@ async function initDB() {
       id INT AUTO_INCREMENT PRIMARY KEY,
       conversation_id INT NOT NULL,
       sender_id INT NOT NULL,
-      content TEXT NOT NULL,
+      content TEXT,
+      image_url VARCHAR(500) DEFAULT NULL,
       is_read TINYINT(1) DEFAULT 0,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
       FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
     )`);
+    await safeAlter('ALTER TABLE messages ADD COLUMN image_url VARCHAR(500) DEFAULT NULL');
 
     // tips & secrets
     await safeAlter(`ALTER TABLE tips ADD COLUMN author_id INT`);

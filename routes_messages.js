@@ -93,10 +93,10 @@ router.get('/conversations/:id/messages', authMiddleware, async (req, res) => {
 // ── MESAJ GÖNDER ─────────────────────────────────────────
 router.post('/conversations/:id/messages', authMiddleware, async (req, res) => {
   const convId  = parseInt(req.params.id);
-  const { content } = req.body;
+  const { content, image_url } = req.body;
 
-  if (!content || !content.trim()) return res.status(400).json({ error: 'Mesaj boş olamaz.' });
-  if (content.trim().length > 2000) return res.status(400).json({ error: 'Mesaj çok uzun.' });
+  if (!content?.trim() && !image_url) return res.status(400).json({ error: 'Mesaj veya görsel zorunlu.' });
+  if (content && content.trim().length > 2000) return res.status(400).json({ error: 'Mesaj çok uzun.' });
 
   try {
     const [[conv]] = await db.query('SELECT * FROM conversations WHERE id = ?', [convId]);
@@ -105,8 +105,8 @@ router.post('/conversations/:id/messages', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'Yetki yok.' });
 
     const [result] = await db.query(
-      'INSERT INTO messages (conversation_id, sender_id, content) VALUES (?,?,?)',
-      [convId, req.user.id, content.trim()]
+      'INSERT INTO messages (conversation_id, sender_id, content, image_url) VALUES (?,?,?,?)',
+      [convId, req.user.id, content?.trim()||null, image_url||null]
     );
 
     // Son mesaj zamanını güncelle
