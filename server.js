@@ -34,11 +34,17 @@ const storage = multer.diskStorage({
 });
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
   fileFilter: (req, file, cb) => {
-    const allowed = ['.jpg', '.jpeg', '.png', '.webp'];
-    const ext = path.extname(file.originalname).toLowerCase();
-    allowed.includes(ext) ? cb(null, true) : cb(new Error('Sadece JPG, PNG veya WEBP yükleyebilirsin.'));
+    const allowedMime = ['image/jpeg','image/jpg','image/png','image/webp','image/gif','image/heic','image/heif'];
+    const allowedExt  = ['.jpg','.jpeg','.png','.webp','.gif','.heic','.heif'];
+    const ext  = path.extname(file.originalname).toLowerCase();
+    const mime = file.mimetype.toLowerCase();
+    if (allowedMime.includes(mime) || allowedExt.includes(ext)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Desteklenmeyen dosya tipi: ' + mime));
+    }
   }
 });
 
