@@ -90,18 +90,32 @@ router.get('/travel-plans/matches', authMiddleware, async (req, res) => {
 
 // ── TÜM AÇIK PLANLAR (explore) ───────────────────────────
 router.get('/travel-plans', async (req, res) => {
-  const country = req.query.country || null;
-  const limit   = Math.min(parseInt(req.query.limit)||20, 50);
+  const country   = req.query.country   || null;
+  const dateFrom  = req.query.date_from || null;
+  const dateTo    = req.query.date_to   || null;
+  const myUserId  = req.query.my_user_id ? parseInt(req.query.my_user_id) : null;
+  const limit     = Math.min(parseInt(req.query.limit)||20, 50);
 
   try {
-    let where  = "tp.date_from >= CURDATE()";
+    let where  = "(tp.date_to >= CURDATE() OR (tp.date_to IS NULL AND tp.date_from >= CURDATE()))";
     let params = [];
     if (country) { where += ' AND tp.country_name = ?'; params.push(country); }
+    if (myUserId) { where += ' AND tp.user_id != ?'; params.push(myUserId); }
+
+    // Tarih aralığı overlap filtresi — en az 1 gün kesişim
+    if (dateFrom && dateTo) {
+      where += ' AND tp.date_from <= ? AND (tp.date_to >= ? OR tp.date_to IS NULL)';
+      params.push(dateTo, dateFrom);
+    } else if (dateFrom) {
+      where += ' AND (tp.date_to >= ? OR tp.date_to IS NULL)';
+      params.push(dateFrom);
+    }
+
     params.push(limit);
 
     const [plans] = await db.query(`
       SELECT tp.*, u.username, u.full_name,
-             COUNT(p.id) AS post_count
+             COUNT(DISTINCT p.id) AS post_count
       FROM travel_plans tp
       JOIN users u ON u.id = tp.user_id
       LEFT JOIN posts p ON p.author_id = tp.user_id AND p.status = 'published'
@@ -113,7 +127,7 @@ router.get('/travel-plans', async (req, res) => {
 
     res.json(plans);
   } catch(e) {
-    res.status(500).json({ error: 'Planlar yüklenemedi.' });
+    res.status(500).json({ error: 'Planlar yüklenemedi: ' + e.message });
   }
 });
 
