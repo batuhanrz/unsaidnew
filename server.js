@@ -99,6 +99,45 @@ app.use('/api',         require('./routes_leaderboard'));
 app.use('/api',         require('./routes_follow'));
 app.use('/api',         require('./routes_ai'));
 app.use('/api',         require('./routes_links'));
+// ── ARAMA ────────────────────────────────────────────────
+app.get('/api/search', async (req, res) => {
+  const q = (req.query.q || '').trim();
+  if (!q || q.length < 2) return res.json({ countries:[], cities:[], posts:[], users:[] });
+  const like = '%' + q + '%';
+  try {
+    const [countries] = await db.query(
+      `SELECT c.id, c.name, c.slug, c.flag_emoji,
+              COUNT(DISTINCT ci.id) AS city_count
+       FROM countries c
+       LEFT JOIN cities ci ON ci.country_id = c.id AND ci.is_active = 1
+       WHERE c.name LIKE ? AND c.is_active = 1
+       GROUP BY c.id LIMIT 5`, [like]
+    );
+    const [cities] = await db.query(
+      `SELECT ci.id, ci.name, ci.slug, co.name AS country_name, co.flag_emoji
+       FROM cities ci
+       JOIN countries co ON co.id = ci.country_id
+       WHERE ci.name LIKE ? AND ci.is_active = 1
+       LIMIT 5`, [like]
+    );
+    const [posts] = await db.query(
+      `SELECT p.id, p.title, p.slug, p.country_name, p.city_name
+       FROM posts p
+       WHERE p.status = 'published' AND (p.title LIKE ? OR p.content LIKE ?)
+       LIMIT 5`, [like, like]
+    );
+    const [users] = await db.query(
+      `SELECT id, username, full_name, avatar_url
+       FROM users
+       WHERE username LIKE ? OR full_name LIKE ?
+       LIMIT 5`, [like, like]
+    );
+    res.json({ countries, cities, posts, users });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.use('/api',         require('./routes_tips'));
 app.use('/api',         require('./routes_messages'));
 app.use('/api',         require('./routes_match'));
