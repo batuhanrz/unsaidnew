@@ -272,7 +272,12 @@ router.get('/profile/:username', async (req, res) => {
 router.put('/profile', authMiddleware, async (req, res) => {
   const full_name = (req.body.full_name || '').trim().substring(0, 100);
   const bio       = (req.body.bio || '').trim().substring(0, 500);
-  await db.query('UPDATE users SET full_name = ?, bio = ? WHERE id = ?', [full_name, bio, req.user.id]);
+  const avatar_url = req.body.avatar_url || null;
+  if (avatar_url) {
+    await db.query('UPDATE users SET full_name = ?, bio = ?, avatar_url = ? WHERE id = ?', [full_name, bio, avatar_url, req.user.id]);
+  } else {
+    await db.query('UPDATE users SET full_name = ?, bio = ? WHERE id = ?', [full_name, bio, req.user.id]);
+  }
   res.json({ message: 'Profil güncellendi.' });
 });
 
