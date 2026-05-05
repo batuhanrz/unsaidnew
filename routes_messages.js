@@ -1,6 +1,8 @@
-const router = require('express').Router();
-const db     = require('./config/db');
+const router   = require('express').Router();
+const db       = require('./config/db');
 const { authMiddleware } = require('./middleware/auth');
+let sendPushToUser;
+try { sendPushToUser = require('./routes_push').sendPushToUser; } catch(e) {}
 
 // ── KONUŞMA BAŞLAT VEYA VAR OLANLA DEVam ─────────────────
 router.post('/conversations', authMiddleware, async (req, res) => {
@@ -121,6 +123,16 @@ router.post('/conversations/:id/messages', authMiddleware, async (req, res) => {
         'INSERT INTO notifications (user_id, from_user_id, type, message) VALUES (?,?,?,?)',
         [otherId, req.user.id, 'comment', fromName + ' sana mesaj gönderdi: ' + content.trim().substring(0,50)]
       );
+      // Push notification
+      if (sendPushToUser) {
+        sendPushToUser(otherId, {
+          title: fromName + ' sana mesaj gönderdi',
+          body: content.trim().substring(0, 100),
+          icon: '/apple-touch-icon.png',
+          badge: '/favicon-32.png',
+          url: '/mesajlar.html?conv=' + convId
+        });
+      }
     } catch(e2) {}
 
     const [[msg]] = await db.query(

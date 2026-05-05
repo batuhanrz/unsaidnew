@@ -139,6 +139,7 @@ app.get('/api/search', async (req, res) => {
 });
 
 app.use('/api',         require('./routes_tips'));
+app.use('/api',         require('./routes_push'));
 app.use('/api',         require('./routes_messages'));
 app.use('/api',         require('./routes_match'));
 
@@ -358,6 +359,17 @@ async function initDB() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       UNIQUE KEY unique_save (user_id, post_id),
       FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+    )`);
+
+    // push_subscriptions
+    await db.query(`CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      endpoint TEXT NOT NULL,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )`);
 
     // travel_plans
