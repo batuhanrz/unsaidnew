@@ -1,4 +1,4 @@
-const router = require('express').Router();
+﻿const router = require('express').Router();
 const db = require('../config/db');
 const { authMiddleware, optionalAuth } = require('../middleware/auth');
 
@@ -13,11 +13,11 @@ async function createNotif(userId, fromUserId, type, postId, message) {
   } catch(e) {}
 }
 
-// ═══════════════════════════════════════
-//  BEĞENİ SİSTEMİ
-// ═══════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+//  BEÄENÄ° SÄ°STEMÄ°
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-// Yazıyı beğen / beğeniyi geri al
+// YazÄ±yÄ± beÄŸen / beÄŸeniyi geri al
 router.post('/posts/:id/like', authMiddleware, async (req, res) => {
   const postId = parseInt(req.params.id);
   const userId = req.user.id;
@@ -27,33 +27,33 @@ router.post('/posts/:id/like', authMiddleware, async (req, res) => {
   );
 
   if (existing.length > 0) {
-    // Beğeniyi geri al
+    // BeÄŸeniyi geri al
     await db.query('DELETE FROM likes WHERE user_id = ? AND post_id = ?', [userId, postId]);
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM likes WHERE post_id = ?', [postId]);
     return res.json({ liked: false, count });
   } else {
-    // Beğen
-    // Kendi yazısını beğenemesin
+    // BeÄŸen
+    // Kendi yazÄ±sÄ±nÄ± beÄŸenemesin
     const [[postCheck]] = await db.query('SELECT author_id FROM posts WHERE id = ?', [postId]);
     if (postCheck && postCheck.author_id === userId)
-      return res.status(400).json({ error: 'Kendi yazını beğenemezsin.' });
+      return res.status(400).json({ error: 'Kendi yazÄ±nÄ± beÄŸenemezsin.' });
 
     await db.query('INSERT INTO likes (user_id, post_id) VALUES (?, ?)', [userId, postId]);
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM likes WHERE post_id = ?', [postId]);
-    // Bildirim: yazı sahibine
+    // Bildirim: yazÄ± sahibine
     try {
       const [[post]] = await db.query('SELECT author_id, title FROM posts WHERE id = ?', [postId]);
       const [[from]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [userId]);
       if (post && from) {
         const fromName = from.full_name || from.username;
-        await createNotif(post.author_id, userId, 'like', postId, fromName + ' yazını beğendi: ' + post.title);
+        await createNotif(post.author_id, userId, 'like', postId, fromName + ' yazÄ±nÄ± beÄŸendi: ' + post.title);
       }
     } catch(e) {}
     return res.json({ liked: true, count });
   }
 });
 
-// Yazının beğeni sayısını ve kullanıcının beğenip beğenmediğini getir
+// YazÄ±nÄ±n beÄŸeni sayÄ±sÄ±nÄ± ve kullanÄ±cÄ±nÄ±n beÄŸenip beÄŸenmediÄŸini getir
 router.get('/posts/:id/likes', async (req, res) => {
   const postId = parseInt(req.params.id);
   const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM likes WHERE post_id = ?', [postId]);
@@ -72,11 +72,11 @@ router.get('/posts/:id/likes', async (req, res) => {
   res.json({ count, liked });
 });
 
-// ═══════════════════════════════════════
-//  YORUM SİSTEMİ
-// ═══════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+//  YORUM SÄ°STEMÄ°
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-// Yazının yorumlarını getir
+// YazÄ±nÄ±n yorumlarÄ±nÄ± getir
 router.get('/posts/:id/comments', async (req, res) => {
   const postId = parseInt(req.params.id);
   const [comments] = await db.query(`
@@ -94,20 +94,20 @@ router.get('/posts/:id/comments', async (req, res) => {
 router.post('/posts/:id/comments', authMiddleware, async (req, res) => {
   const postId  = parseInt(req.params.id);
   const content = (req.body.content || '').trim();
-  if (!content) return res.status(400).json({ error: 'Yorum boş olamaz.' });
-  if (content.length > 1000) return res.status(400).json({ error: 'Yorum çok uzun.' });
+  if (!content) return res.status(400).json({ error: 'Yorum boÅŸ olamaz.' });
+  if (content.length > 1000) return res.status(400).json({ error: 'Yorum Ã§ok uzun.' });
 
   const [result] = await db.query(
     "INSERT INTO comments (post_id, user_id, content, status) VALUES (?, ?, ?, 'approved')",
     [postId, req.user.id, content]
   );
-  // Bildirim: yazı sahibine (kendi yazısına yorum yapınca gitmesin)
+  // Bildirim: yazÄ± sahibine (kendi yazÄ±sÄ±na yorum yapÄ±nca gitmesin)
   try {
     const [[post]] = await db.query('SELECT author_id, title FROM posts WHERE id = ?', [postId]);
     const [[from]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [req.user.id]);
     if (post && from && post.author_id !== req.user.id) {
       const fromName = from.full_name || from.username;
-      await createNotif(post.author_id, req.user.id, 'comment', postId, fromName + ' yazına yorum yaptı: ' + content.substring(0,50));
+      await createNotif(post.author_id, req.user.id, 'comment', postId, fromName + ' yazÄ±na yorum yaptÄ±: ' + content.substring(0,50));
     }
   } catch(e) {}
 
@@ -123,7 +123,7 @@ router.post('/posts/:id/comments', authMiddleware, async (req, res) => {
 // Yorum sil (kendi yorumu veya admin)
 router.delete('/comments/:id', authMiddleware, async (req, res) => {
   const [rows] = await db.query('SELECT user_id FROM comments WHERE id = ?', [req.params.id]);
-  if (!rows.length) return res.status(404).json({ error: 'Yorum bulunamadı.' });
+  if (!rows.length) return res.status(404).json({ error: 'Yorum bulunamadÄ±.' });
   if (rows[0].user_id !== req.user.id && req.user.role !== 'admin')
     return res.status(403).json({ error: 'Yetki yok.' });
 
@@ -131,9 +131,9 @@ router.delete('/comments/:id', authMiddleware, async (req, res) => {
   res.json({ message: 'Yorum silindi.' });
 });
 
-// ═══════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 //  ARAMA
-// ═══════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 router.get('/search', async (req, res) => {
   const q = (req.query.q || '').trim();
@@ -180,17 +180,17 @@ router.get('/search', async (req, res) => {
   res.json({ countries, cities, posts });
 });
 
-// ═══════════════════════════════════════
-//  PROFİL
-// ═══════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+//  PROFÄ°L
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-// Kullanıcının kendi profil sayfası
+// KullanÄ±cÄ±nÄ±n kendi profil sayfasÄ±
 router.get('/profile', authMiddleware, async (req, res) => {
   const [users] = await db.query(
     'SELECT id, username, full_name, bio, avatar_url, created_at FROM users WHERE id = ?',
     [req.user.id]
   );
-  if (!users.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+  if (!users.length) return res.status(404).json({ error: 'KullanÄ±cÄ± bulunamadÄ±.' });
 
   const [posts] = await db.query(`
     SELECT p.id, p.title, p.slug, p.excerpt, p.status, p.published_at, p.created_at,
@@ -218,7 +218,7 @@ router.get('/profile/:username', async (req, res) => {
       'SELECT id, username, full_name, bio, avatar_url, created_at FROM users WHERE username = ?',
       [req.params.username]
     );
-    if (!users.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    if (!users.length) return res.status(404).json({ error: 'KullanÄ±cÄ± bulunamadÄ±.' });
     const u = users[0];
 
     const [posts] = await db.query(`
@@ -264,11 +264,11 @@ router.get('/profile/:username', async (req, res) => {
     res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints });
   } catch(e) {
     console.error(e);
-    res.status(500).json({ error: 'Profil yüklenemedi.' });
+    res.status(500).json({ error: 'Profil yÃ¼klenemedi.' });
   }
 });
 
-// Profil güncelle
+// Profil gÃ¼ncelle
 router.put('/profile', authMiddleware, async (req, res) => {
   const full_name = (req.body.full_name || '').trim().substring(0, 100);
   const bio       = (req.body.bio || '').trim().substring(0, 500);
@@ -278,15 +278,15 @@ router.put('/profile', authMiddleware, async (req, res) => {
   } else {
     await db.query('UPDATE users SET full_name = ?, bio = ? WHERE id = ?', [full_name, bio, req.user.id]);
   }
-  res.json({ message: 'Profil güncellendi.' });
+  res.json({ message: 'Profil gÃ¼ncellendi.' });
 });
 
 
-// ═══════════════════════════════════════
-//  KAYDET SİSTEMİ
-// ═══════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+//  KAYDET SÄ°STEMÄ°
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-// Kaydet / kayıttan çıkar (toggle)
+// Kaydet / kayÄ±ttan Ã§Ä±kar (toggle)
 router.post('/posts/:id/save', authMiddleware, async (req, res) => {
   const postId = parseInt(req.params.id);
   const userId = req.user.id;
@@ -300,10 +300,10 @@ router.post('/posts/:id/save', authMiddleware, async (req, res) => {
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM saves WHERE post_id = ?', [postId]);
     return res.json({ saved: false, count });
   } else {
-    // Kendi yazısını kaydedemezsin
+    // Kendi yazÄ±sÄ±nÄ± kaydedemezsin
     const [[savePostCheck]] = await db.query('SELECT author_id FROM posts WHERE id = ?', [postId]);
     if (savePostCheck && savePostCheck.author_id === userId)
-      return res.status(400).json({ error: 'Kendi yazını kaydedemezsin.' });
+      return res.status(400).json({ error: 'Kendi yazÄ±nÄ± kaydedemezsin.' });
 
     await db.query('INSERT INTO saves (user_id, post_id) VALUES (?, ?)', [userId, postId]);
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM saves WHERE post_id = ?', [postId]);
@@ -312,7 +312,7 @@ router.post('/posts/:id/save', authMiddleware, async (req, res) => {
       const [[from]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [userId]);
       if (post && from) {
         const fromName = from.full_name || from.username;
-        await createNotif(post.author_id, userId, 'save', postId, fromName + ' yazını kaydetti: ' + post.title);
+        await createNotif(post.author_id, userId, 'save', postId, fromName + ' yazÄ±nÄ± kaydetti: ' + post.title);
       }
     } catch(e) {}
     return res.json({ saved: true, count });
@@ -338,7 +338,7 @@ router.get('/posts/:id/saves', async (req, res) => {
   res.json({ count, saved });
 });
 
-// Kullanıcının kaydettikleri
+// KullanÄ±cÄ±nÄ±n kaydettikleri
 router.get('/profile/saved', authMiddleware, async (req, res) => {
   const [posts] = await db.query(`
     SELECT p.id, p.title, p.slug, p.excerpt, p.published_at,
@@ -356,9 +356,9 @@ router.get('/profile/saved', authMiddleware, async (req, res) => {
   res.json(posts);
 });
 
-// ═══════════════════════════════════════
-//  FAYDALI / FAYDASIZ SİSTEMİ
-// ═══════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+//  FAYDALI / FAYDASIZ SÄ°STEMÄ°
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 router.post('/posts/:id/helpful', authMiddleware, async (req, res) => {
   const postId  = parseInt(req.params.id);
@@ -366,7 +366,7 @@ router.post('/posts/:id/helpful', authMiddleware, async (req, res) => {
   const { vote } = req.body; // 'helpful' | 'unhelpful'
 
   if (!['helpful','unhelpful'].includes(vote))
-    return res.status(400).json({ error: 'Geçersiz oy.' });
+    return res.status(400).json({ error: 'GeÃ§ersiz oy.' });
 
   const [existing] = await db.query(
     'SELECT id, vote FROM helpful_votes WHERE user_id = ? AND post_id = ?', [userId, postId]
@@ -374,10 +374,10 @@ router.post('/posts/:id/helpful', authMiddleware, async (req, res) => {
 
   if (existing.length > 0) {
     if (existing[0].vote === vote) {
-      // Aynı oya tekrar basınca geri al
+      // AynÄ± oya tekrar basÄ±nca geri al
       await db.query('DELETE FROM helpful_votes WHERE user_id = ? AND post_id = ?', [userId, postId]);
     } else {
-      // Oyu değiştir
+      // Oyu deÄŸiÅŸtir
       await db.query('UPDATE helpful_votes SET vote = ? WHERE user_id = ? AND post_id = ?', [vote, userId, postId]);
     }
   } else {
@@ -410,21 +410,21 @@ router.get('/posts/:id/helpful', async (req, res) => {
 });
 
 
-// ═══════════════════════════════════════
-//  FOTOĞRAF SİSTEMİ
-// ═══════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+//  FOTOÄRAF SÄ°STEMÄ°
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-// Yazıya fotoğraf ekle
+// YazÄ±ya fotoÄŸraf ekle
 router.post('/posts/:id/photos', authMiddleware, async (req, res) => {
   const postId = parseInt(req.params.id);
   const { photos } = req.body; // [{url, public_id, caption}]
 
   if (!photos || !photos.length)
-    return res.status(400).json({ error: 'Fotoğraf bulunamadı.' });
+    return res.status(400).json({ error: 'FotoÄŸraf bulunamadÄ±.' });
 
-  // Yazı sahibi mi kontrol et
+  // YazÄ± sahibi mi kontrol et
   const [posts] = await db.query('SELECT author_id FROM posts WHERE id = ?', [postId]);
-  if (!posts.length) return res.status(404).json({ error: 'Yazı bulunamadı.' });
+  if (!posts.length) return res.status(404).json({ error: 'YazÄ± bulunamadÄ±.' });
   if (posts[0].author_id !== req.user.id && req.user.role !== 'admin')
     return res.status(403).json({ error: 'Yetki yok.' });
 
@@ -440,7 +440,7 @@ router.post('/posts/:id/photos', authMiddleware, async (req, res) => {
   res.status(201).json(inserted);
 });
 
-// Yazının fotoğraflarını getir
+// YazÄ±nÄ±n fotoÄŸraflarÄ±nÄ± getir
 router.get('/posts/:id/photos', async (req, res) => {
   const postId = parseInt(req.params.id);
   const [photos] = await db.query(
@@ -448,7 +448,7 @@ router.get('/posts/:id/photos', async (req, res) => {
     [postId]
   );
 
-  // Kullanıcının beğendiği fotoğrafları da getir
+  // KullanÄ±cÄ±nÄ±n beÄŸendiÄŸi fotoÄŸraflarÄ± da getir
   let likedIds = [];
   if (req.headers.authorization) {
     try {
@@ -464,7 +464,7 @@ router.get('/posts/:id/photos', async (req, res) => {
   res.json(photos.map(p => ({ ...p, liked: likedIds.includes(p.id) })));
 });
 
-// Fotoğraf beğen / beğeniyi geri al
+// FotoÄŸraf beÄŸen / beÄŸeniyi geri al
 router.post('/photos/:id/like', authMiddleware, async (req, res) => {
   const photoId = parseInt(req.params.id);
   const userId  = req.user.id;
@@ -486,13 +486,13 @@ router.post('/photos/:id/like', authMiddleware, async (req, res) => {
   }
 });
 
-// Fotoğraf sil
+// FotoÄŸraf sil
 router.delete('/photos/:id', authMiddleware, async (req, res) => {
   const [photos] = await db.query(
     'SELECT pp.*, p.author_id FROM post_photos pp JOIN posts p ON p.id = pp.post_id WHERE pp.id = ?',
     [req.params.id]
   );
-  if (!photos.length) return res.status(404).json({ error: 'Fotoğraf bulunamadı.' });
+  if (!photos.length) return res.status(404).json({ error: 'FotoÄŸraf bulunamadÄ±.' });
   if (photos[0].author_id !== req.user.id && req.user.role !== 'admin')
     return res.status(403).json({ error: 'Yetki yok.' });
 
@@ -505,7 +505,8 @@ router.delete('/photos/:id', authMiddleware, async (req, res) => {
   }
 
   await db.query('DELETE FROM post_photos WHERE id = ?', [req.params.id]);
-  res.json({ message: 'Fotoğraf silindi.' });
+  res.json({ message: 'FotoÄŸraf silindi.' });
 });
 
 module.exports = router;
+
