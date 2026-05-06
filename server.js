@@ -148,6 +148,52 @@ app.post('/api/admin/sync-audience', async (req, res) => {
   }
 });
 
+// ── BROADCAST MAİL ──────────────────────────────────────
+app.post('/api/admin/send-broadcast', async (req, res) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: 'Yetkisiz.' });
+  try {
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.role !== 'admin') return res.status(403).json({ error: 'Admin gerekli.' });
+  } catch(e) { return res.status(401).json({ error: 'Geçersiz token.' }); }
+
+  const { subject, html } = req.body;
+  if (!subject || !html) return res.status(400).json({ error: 'Konu ve içerik zorunlu.' });
+
+  const AUDIENCE_ID = process.env.RESEND_AUDIENCE_ID;
+  if (!AUDIENCE_ID) return res.status(400).json({ error: 'RESEND_AUDIENCE_ID eksik.' });
+
+  try {
+    const r = await fetch('https://api.resend.com/broadcasts', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + process.env.RESEND_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        audience_id: AUDIENCE_ID,
+        from: 'UnsaidAtlas <noreply@batuhanriza.com>',
+        subject,
+        html,
+        name: subject + ' - ' + new Date().toLocaleDateString('tr-TR')
+      })
+    });
+    const data = await r.json();
+    if (!r.ok) return res.status(400).json({ error: data.message || 'Broadcast oluşturulamadı.' });
+
+    // Broadcast'i gönder
+    const sendR = await fetch('https://api.resend.com/broadcasts/' + data.id + '/send', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + process.env.RESEND_API_KEY }
+    });
+    const sendData = await sendR.json();
+    res.json({ id: data.id, ...sendData });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ── ARAMA ────────────────────────────────────────────────
 app.get('/api/search', async (req, res) => {
   const q = (req.query.q || '').trim();
