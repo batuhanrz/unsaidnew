@@ -99,6 +99,55 @@ app.use('/api',         require('./routes_leaderboard'));
 app.use('/api',         require('./routes_follow'));
 app.use('/api',         require('./routes_ai'));
 app.use('/api',         require('./routes_links'));
+// ── RESEND AUDIENCE ID ───────────────────────────────────
+app.get('/api/admin/audience-id', async (req, res) => {
+  try {
+    const r = await fetch('https://api.resend.com/audiences', {
+      headers: { 'Authorization': 'Bearer ' + process.env.RESEND_API_KEY }
+    });
+    const data = await r.json();
+    res.json(data);
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ── RESEND AUDIENCE SYNC ─────────────────────────────────
+app.post('/api/admin/sync-audience', async (req, res) => {
+  // Basit admin key kontrolü
+  if (req.headers['x-admin-key'] !== process.env.JWT_SECRET) {
+    return res.status(403).json({ error: 'Yetkisiz.' });
+  }
+  try {
+    const [users] = await db.query(
+      "SELECT id, email, username, full_name FROM users WHERE email IS NOT NULL AND email != ''"
+    );
+    const RESEND_API_KEY = process.env.RESEND_API_KEY;
+    const AUDIENCE_ID   = process.env.RESEND_AUDIENCE_ID;
+
+    if (!AUDIENCE_ID) return res.status(400).json({ error: 'RESEND_AUDIENCE_ID env eksik.' });
+
+    let added = 0;
+    for (const u of users) {
+      try {
+        const r = await fetch('https://api.resend.com/audiences/' + AUDIENCE_ID + '/contacts', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email:      u.email,
+            first_name: u.full_name || u.username || '',
+            unsubscribed: false
+          })
+        });
+        if (r.ok) added++;
+      } catch(e) {}
+    }
+    res.json({ total: users.length, added });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ── ARAMA ────────────────────────────────────────────────
 app.get('/api/search', async (req, res) => {
   const q = (req.query.q || '').trim();
