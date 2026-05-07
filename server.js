@@ -2,11 +2,38 @@ require('dotenv').config();
 const express     = require('express');
 const cors        = require('cors');
 const path        = require('path');
+const http        = require('http');
+const { WebSocketServer } = require('ws');
+const jwt         = require('jsonwebtoken');
 const helmet      = require('helmet');
 const rateLimit   = require('express-rate-limit');
 
-const app = express();
+const app    = express();
+const server = http.createServer(app);
 app.set('trust proxy', 1);
+
+// ─── WEBSOCKET ────────────────────────────────
+const wss = new WebSocketServer({ server });
+const wsClients = new Map();
+
+wss.on('connection', (ws, req) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const token = url.searchParams.get('token');
+    if (!token) return ws.close();
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    ws.userId = decoded.id;
+    wsClients.set(decoded.id, ws);
+    ws.on('close', () => wsClients.delete(decoded.id));
+    ws.on('error', () => wsClients.delete(decoded.id));
+  } catch(e) { ws.close(); }
+});
+
+function wsSendToUser(userId, data) {
+  const ws = wsClients.get(userId);
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(data));
+}
+module.exports.wsSendToUser = wsSendToUser;
 
 // ─── CORS ────────────────────────────────────
 app.use(cors({
@@ -633,7 +660,7 @@ initDB();
 
 // ─── SUNUCUYU BAŞLAT ───────────────────────────
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`
   ✈️  Unsaid — batuhanriza.com
   🚀  Sunucu çalışıyor: http://localhost:${PORT}
