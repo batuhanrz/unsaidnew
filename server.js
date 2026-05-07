@@ -1,7 +1,9 @@
 require('dotenv').config();
-const express = require('express');
-const cors    = require('cors');
-const path    = require('path');
+const express     = require('express');
+const cors        = require('cors');
+const path        = require('path');
+const helmet      = require('helmet');
+const rateLimit   = require('express-rate-limit');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -14,6 +16,33 @@ app.use(cors({
   optionsSuccessStatus: 200
 }));
 app.options('*', cors());
+
+// ─── GÜVENLİK ────────────────────────────────
+app.use(helmet({
+  crossOriginResourcePolicy: false,   // Cloudinary görselleri için gerekli
+  contentSecurityPolicy: false        // Frontend inline script için gerekli
+}));
+
+// Rate limiting — login
+const loginLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,  // 5 dakika
+  max: 10,                   // max 10 deneme
+  message: { error: 'Çok fazla deneme yaptınız. 5 dakika bekleyin.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Rate limiting — genel API
+const apiLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,  // 1 dakika
+  max: 120,                  // max 120 istek/dk
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use('/api/auth/login', loginLimiter);
+app.use('/api/auth/forgot-password', loginLimiter);
+app.use('/api', apiLimiter);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
