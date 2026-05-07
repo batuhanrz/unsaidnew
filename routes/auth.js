@@ -4,7 +4,7 @@ const jwt      = require('jsonwebtoken');
 const crypto   = require('crypto');
 const db       = require('../config/db');
 const { authMiddleware } = require('../middleware/auth');
-const { sendNewUserAlert, sendVerificationEmail } = require('../config/mailer');
+const { sendNewUserAlert, sendVerificationEmail, sendPasswordResetEmail } = require('../config/mailer');
 
 function sanitize(str) {
   if (!str) return '';
@@ -120,6 +120,63 @@ router.post('/resend-verification', async (req, res) => {
     const { sendVerificationEmail } = require('../config/mailer');
     await sendVerificationEmail({ toEmail: email, username: users[0].username, token: newToken });
     res.json({ message: 'Doğrulama maili tekrar gönderildi.' });
+  } catch(e) {
+    res.status(500).json({ error: 'Hata oluştu.' });
+  }
+});
+
+
+// ── Şifremi Unuttum ──────────────────────────────────────
+router.post('/forgot-password', async (req, res) => {
+  const email = (req.body.email || '').toLowerCase().trim();
+  if (!email) return res.status(400).json({ error: 'Email gerekli.' });
+  try {
+    const [users] = await db.query('SELECT id, username FROM users WHERE email = ?', [email]);
+    // Güvenlik: kullanıcı yoksa da aynı mesajı döndür
+    if (users.length) {
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + 3600000); // 1 saat
+      await db.query('UPDATE users SET reset_token = ?, reset_token_expires = ? WHERE id = ?', [resetToken, expiresAt, users[0].id]);
+      sendPasswordResetEmail({ toEmail: email, username: users[0].username, token: resetToken }).catch(() => {});
+    }
+    res.json({ message: 'Eğer bu email kayıtlıysa şifre sıfırlama linki gönderildi.' });
+  } catch(e) {
+    res.status(500).json({ error: 'Hata oluştu.' });
+  }
+});
+
+// ── Şifre Sıfırla ─────────────────────────────────────────
+router.post('/reset-password', async (req, res) => {
+  const { token, password } = req.body;
+  if (!token || !password) return res.status(400).json({ error: 'Token ve şifre gerekli.' });
+  if (password.length < 6) return res.status(400).json({ error: 'Şifre en az 6 karakter olmalı.' });
+  try {
+    const [users] = await db.query(
+      'SELECT id FROM users WHERE reset_token = ? AND reset_token_expires > NOW()',
+      [token]
+    );
+    if (!users.length) return res.status(400).json({ error: 'Geçersiz veya süresi dolmuş link.' });
+    const hashed = await bcrypt.hash(password, 12);
+    await db.query('UPDATE users SET password = ?, reset_token = NULL, reset_token_expires = NULL WHERE id = ?', [hashed, users[0].id]);
+    res.json({ message: 'Şifren başarıyla güncellendi! Giriş yapabilirsin.' });
+  } catch(e) {
+    res.status(500).json({ error: 'Hata oluştu.' });
+  }
+});
+
+// ── Şifre Değiştir (giriş yapmış kullanıcı) ──────────────
+router.post('/change-password', authMiddleware, async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Mevcut ve yeni şifre gerekli.' });
+  if (newPassword.length < 6) return res.status(400).json({ error: 'Yeni şifre en az 6 karakter olmalı.' });
+  try {
+    const [users] = await db.query('SELECT password FROM users WHERE id = ?', [req.user.id]);
+    if (!users.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    const valid = await bcrypt.compare(currentPassword, users[0].password);
+    if (!valid) return res.status(401).json({ error: 'Mevcut şifre yanlış.' });
+    const hashed = await bcrypt.hash(newPassword, 12);
+    await db.query('UPDATE users SET password = ? WHERE id = ?', [hashed, req.user.id]);
+    res.json({ message: 'Şifren başarıyla değiştirildi.' });
   } catch(e) {
     res.status(500).json({ error: 'Hata oluştu.' });
   }

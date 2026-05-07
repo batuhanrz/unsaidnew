@@ -368,6 +368,8 @@ async function initDB() {
     await safeAlter(`ALTER TABLE users ADD COLUMN full_name VARCHAR(100)`);
     await safeAlter(`ALTER TABLE users ADD COLUMN avatar_url VARCHAR(255)`);
     await safeAlter(`ALTER TABLE users ADD COLUMN email_verified TINYINT(1) DEFAULT 0`);
+    await safeAlter(`ALTER TABLE users ADD COLUMN reset_token VARCHAR(64)`);
+    await safeAlter(`ALTER TABLE users ADD COLUMN reset_token_expires DATETIME`);
     await safeAlter(`ALTER TABLE users ADD COLUMN verification_token VARCHAR(64)`);
     await safeAlter(`UPDATE users SET email_verified = 1 WHERE role = 'admin'`);
     await safeAlter(`DELETE ps1 FROM push_subscriptions ps1 INNER JOIN push_subscriptions ps2 WHERE ps1.id > ps2.id AND ps1.endpoint = ps2.endpoint`);
@@ -602,7 +604,7 @@ initDB();
 
 // ─── SUNUCUYU BAŞLAT ───────────────────────────
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`
   ✈️  Unsaid — batuhanriza.com
   🚀  Sunucu çalışıyor: http://localhost:${PORT}
