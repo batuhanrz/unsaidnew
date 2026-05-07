@@ -604,7 +604,7 @@ initDB();
 
 // ─── SUNUCUYU BAŞLAT ───────────────────────────
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
+app.listen(PORT, () => {
   console.log(`
   ✈️  Unsaid — batuhanriza.com
   🚀  Sunucu çalışıyor: http://localhost:${PORT}
