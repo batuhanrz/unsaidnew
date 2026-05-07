@@ -116,6 +116,11 @@ router.post('/conversations/:id/messages', authMiddleware, async (req, res) => {
     // Son mesaj zamanını güncelle
     await db.query('UPDATE conversations SET last_message_at = NOW() WHERE id = ?', [convId]);
 
+    const [[msg]] = await db.query(
+      'SELECT m.*, u.username, u.full_name FROM messages m JOIN users u ON u.id = m.sender_id WHERE m.id = ?',
+      [result.insertId]
+    );
+
     // Bildirim gönder
     try {
       const otherId = conv.user1_id === req.user.id ? conv.user2_id : conv.user1_id;
@@ -123,32 +128,22 @@ router.post('/conversations/:id/messages', authMiddleware, async (req, res) => {
       const fromName = me ? (me.full_name || me.username) : 'Biri';
       await db.query(
         'INSERT INTO notifications (user_id, from_user_id, type, message) VALUES (?,?,?,?)',
-        [otherId, req.user.id, 'comment', fromName + ' sana mesaj gönderdi: ' + content.trim().substring(0,50)]
+        [otherId, req.user.id, 'comment', fromName + ' sana mesaj gönderdi: ' + (content||'').trim().substring(0,50)]
       );
-      // Push notification
       if (sendPushToUser) {
         sendPushToUser(otherId, {
           title: fromName + ' sana mesaj gönderdi',
-          body: content.trim().substring(0, 100),
+          body: (content||'').trim().substring(0, 100),
           icon: '/apple-touch-icon.png',
           badge: '/favicon-32.png',
           url: '/mesajlar.html?conv=' + convId
         });
       }
-      // WebSocket ile anlık bildirim
       if (wsSendToUser) {
-        wsSendToUser(otherId, {
-          type: 'new_message',
-          convId,
-          message: msg
-        });
+        wsSendToUser(otherId, { type: 'new_message', convId, message: msg });
       }
-    } catch(e2) {}
+    } catch(e2) { console.error('Bildirim hatası:', e2.message); }
 
-    const [[msg]] = await db.query(
-      'SELECT m.*, u.username, u.full_name FROM messages m JOIN users u ON u.id = m.sender_id WHERE m.id = ?',
-      [result.insertId]
-    );
     res.status(201).json(msg);
   } catch(e) {
     res.status(500).json({ error: 'Mesaj gönderilemedi.' });
