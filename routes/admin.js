@@ -80,3 +80,22 @@ router.get('/stats', authMiddleware, adminOnly, async (req, res) => {
 });
 
 module.exports = router;
+
+
+// ── Giriş logları ────────────────────────────────────────
+router.get('/login-logs', authMiddleware, adminOnly, async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 50;
+    const [logs] = await db.query(`
+      SELECT ll.id, ll.ip, ll.user_agent, ll.created_at,
+             u.username, u.full_name
+      FROM login_logs ll
+      JOIN users u ON u.id = ll.user_id
+      ORDER BY ll.created_at DESC
+      LIMIT ?
+    `, [limit]);
+    res.json(logs);
+  } catch(e) {
+    res.status(500).json({ error: 'Loglar yüklenemedi.' });
+  }
+});

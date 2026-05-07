@@ -583,6 +583,16 @@ async function initDB() {
       FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
     )`);
 
+    // login_logs
+    await db.query(`CREATE TABLE IF NOT EXISTS login_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      ip VARCHAR(64),
+      user_agent VARCHAR(500),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )`);
+
     console.log('✅ Schema güncellemeleri tamamlandı');
   } catch(e) {
     console.error('❌ DB init hatası:', e.message);
@@ -592,7 +602,7 @@ initDB();
 
 // ─── SUNUCUYU BAŞLAT ───────────────────────────
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`
   ✈️  Unsaid — batuhanriza.com
   🚀  Sunucu çalışıyor: http://localhost:${PORT}

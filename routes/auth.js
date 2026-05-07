@@ -73,6 +73,9 @@ router.post('/login', async (req, res) => {
       { id: user.id, username: user.username, role: user.role },
       process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN }
     );
+    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || null;
+    const ua = req.headers['user-agent'] || null;
+    db.query('INSERT INTO login_logs (user_id, ip, user_agent) VALUES (?,?,?)', [user.id, ip, ua]).catch(()=>{});
     res.json({ message: 'Giriş başarılı!', token,
       user: { id: user.id, username: user.username, full_name: user.full_name, role: user.role, avatar_url: user.avatar_url }
     });
