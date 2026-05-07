@@ -67,8 +67,12 @@ router.post('/login', async (req, res) => {
     if (!valid || users.length === 0)
       return res.status(401).json({ error: 'Email veya şifre hatalı.' });
     const user = users[0];
-    if (!user.email_verified)
-      return res.status(403).json({ error: 'Lütfen önce email adresini doğrula. Mailine doğrulama linki gönderdik.', requiresVerification: true });
+    if (!user.email_verified) {
+      const newToken = crypto.randomBytes(32).toString('hex');
+      await db.query('UPDATE users SET verification_token = ? WHERE id = ?', [newToken, user.id]);
+      sendVerificationEmail({ toEmail: user.email, username: user.username, token: newToken }).catch(() => {});
+      return res.status(403).json({ error: 'Email adresin doğrulanmamış. Yeni doğrulama linki gönderildi, emailini kontrol et.', requiresVerification: true });
+    }
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
       process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN }
