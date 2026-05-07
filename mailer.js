@@ -92,4 +92,27 @@ async function sendFollowAlert({ toEmail, toName, fromName }) {
   } catch(e) { console.error('Mail gönderilemedi (takip):', e.message); }
 }
 
-module.exports = { sendNewUserAlert, sendNewPostAlert, sendFollowAlert };
+// ── Email doğrulama maili ────────────────────────────────
+async function sendVerificationEmail({ toEmail, username, token }) {
+  if (!process.env.RESEND_API_KEY) return;
+  const SITE_URL = process.env.SITE_URL || 'https://batuhanriza.com';
+  const verifyUrl = `${SITE_URL}/verify.html?token=${token}`;
+  try {
+    await sendResendMail({
+      to: toEmail,
+      subject: '✉️ Email adresini doğrula — UnsaidAtlas',
+      html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;background:#faf8f4;padding:40px;border-radius:8px;">
+        <h2 style="color:#c84b2f;font-family:Georgia,serif;margin:0 0 16px;">Merhaba, ${username}! 👋</h2>
+        <p style="color:#0f0e0d;line-height:1.6;">UnsaidAtlas'a hoş geldin. Hesabını aktifleştirmek için aşağıdaki butona tıkla:</p>
+        <a href="${verifyUrl}" style="display:inline-block;margin:24px 0;background:#c84b2f;color:#fff;padding:14px 28px;text-decoration:none;border-radius:4px;font-weight:600;">
+          Email Adresimi Doğrula →
+        </a>
+        <p style="color:#8a8479;font-size:13px;">Bu link 24 saat geçerlidir. Eğer sen kayıt olmadıysan bu maili görmezden gelebilirsin.</p>
+        <hr style="border:none;border-top:1px solid #e8e2d6;margin:24px 0;">
+        <p style="color:#8a8479;font-size:12px;">UnsaidAtlas — "Sadece gidenler söyler."</p>
+      </div>`
+    });
+  } catch(e) { console.error('Mail gönderilemedi (doğrulama):', e.message); }
+}
+
+module.exports = { sendNewUserAlert, sendNewPostAlert, sendFollowAlert, sendVerificationEmail };

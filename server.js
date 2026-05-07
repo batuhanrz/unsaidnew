@@ -2,9 +2,36 @@ require('dotenv').config();
 const express = require('express');
 const cors    = require('cors');
 const path    = require('path');
+const http    = require('http');
+const { WebSocketServer } = require('ws');
+const jwt     = require('jsonwebtoken');
 
-const app = express();
+const app    = express();
+const server = http.createServer(app);
 app.set('trust proxy', 1);
+
+// ─── WEBSOCKET ────────────────────────────────────
+const wss = new WebSocketServer({ server });
+const wsClients = new Map(); // userId -> ws
+
+wss.on('connection', (ws, req) => {
+  try {
+    const url   = new URL(req.url, 'http://localhost');
+    const token = url.searchParams.get('token');
+    if (!token) return ws.close();
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    ws.userId = decoded.id;
+    wsClients.set(decoded.id, ws);
+    ws.on('close', () => wsClients.delete(decoded.id));
+    ws.on('error', () => wsClients.delete(decoded.id));
+  } catch(e) { ws.close(); }
+});
+
+function wsSendToUser(userId, data) {
+  const ws = wsClients.get(userId);
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(data));
+}
+module.exports.wsSendToUser = wsSendToUser;
 
 // ─── CORS ────────────────────────────────────
 app.use(cors({
@@ -367,6 +394,10 @@ async function initDB() {
     await safeAlter(`ALTER TABLE users ADD COLUMN username VARCHAR(50) UNIQUE`);
     await safeAlter(`ALTER TABLE users ADD COLUMN full_name VARCHAR(100)`);
     await safeAlter(`ALTER TABLE users ADD COLUMN avatar_url VARCHAR(255)`);
+    await safeAlter(`ALTER TABLE users ADD COLUMN email_verified TINYINT(1) DEFAULT 0`);
+    await safeAlter(`ALTER TABLE users ADD COLUMN verification_token VARCHAR(64)`);
+    // Mevcut admin hesabı otomatik doğrulanmış say
+    await safeAlter(`UPDATE users SET email_verified = 1 WHERE role = 'admin'`);
 
     // countries
     await safeAlter(`ALTER TABLE countries ADD COLUMN flag_emoji VARCHAR(10)`);
@@ -587,7 +618,7 @@ initDB();
 
 // ─── SUNUCUYU BAŞLAT ───────────────────────────
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`
   ✈️  Unsaid — batuhanriza.com
   🚀  Sunucu çalışıyor: http://localhost:${PORT}

@@ -1,9 +1,10 @@
 const router  = require('express').Router();
 const bcrypt   = require('bcryptjs');
 const jwt      = require('jsonwebtoken');
+const crypto   = require('crypto');
 const db       = require('../config/db');
 const { authMiddleware } = require('../middleware/auth');
-const { sendNewUserAlert } = require('../mailer');
+const { sendNewUserAlert, sendVerificationEmail } = require('../config/mailer');
 
 function sanitize(str) {
   if (!str) return '';
@@ -31,21 +32,18 @@ router.post('/register', async (req, res) => {
       return res.status(409).json({ error: 'Bu email veya kullanıcı adı zaten kullanılıyor.' });
 
     const hashed = await bcrypt.hash(password, 12);
+    const verifyToken = crypto.randomBytes(32).toString('hex');
     const [result] = await db.query(
-      'INSERT INTO users (username, name, email, password) VALUES (?,?,?,?)',
-      [username, full_name || username, email, hashed]
+      'INSERT INTO users (username, name, email, password, email_verified, verification_token) VALUES (?,?,?,?,0,?)',
+      [username, full_name || username, email, hashed, verifyToken]
     );
 
     sendNewUserAlert({ username, email }).catch(() => {});
-
-    const token = jwt.sign(
-      { id: result.insertId, username, role: 'user' },
-      process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN }
-    );
+    sendVerificationEmail({ toEmail: email, username, token: verifyToken }).catch(() => {});
 
     res.status(201).json({
-      message: 'Kayıt başarılı!', token,
-      user: { id: result.insertId, username, full_name: full_name||username, role: 'user' }
+      message: 'Kayıt başarılı! Email adresine doğrulama linki gönderdik. Lütfen emailini kontrol et.',
+      requiresVerification: true
     });
   } catch (err) {
     console.error('REGISTER HATA:', err.message, err.code);
@@ -69,6 +67,8 @@ router.post('/login', async (req, res) => {
     if (!valid || users.length === 0)
       return res.status(401).json({ error: 'Email veya şifre hatalı.' });
     const user = users[0];
+    if (!user.email_verified)
+      return res.status(403).json({ error: 'Lütfen önce email adresini doğrula. Mailine doğrulama linki gönderdik.', requiresVerification: true });
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
       process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN }
@@ -81,6 +81,48 @@ router.post('/login', async (req, res) => {
   }
 });
 
+router.get('/verify', async (req, res) => {
+  const { token } = req.query;
+  if (!token) return res.status(400).json({ error: 'Token gerekli.' });
+  try {
+    const [users] = await db.query(
+      'SELECT id, username, role FROM users WHERE verification_token = ? AND email_verified = 0',
+      [token]
+    );
+    if (!users.length) return res.status(400).json({ error: 'Geçersiz veya kullanılmış token.' });
+    const user = users[0];
+    await db.query(
+      'UPDATE users SET email_verified = 1, verification_token = NULL WHERE id = ?',
+      [user.id]
+    );
+    const jwtToken = jwt.sign(
+      { id: user.id, username: user.username, role: user.role },
+      process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN }
+    );
+    res.json({ message: 'Email doğrulandı! Giriş yapabilirsin.', token: jwtToken, user: { id: user.id, username: user.username, role: user.role } });
+  } catch(err) {
+    res.status(500).json({ error: 'Doğrulama sırasında hata oluştu.' });
+  }
+});
+
+// Doğrulama mailini tekrar gönder
+router.post('/resend-verification', async (req, res) => {
+  const email = (req.body.email || '').toLowerCase().trim();
+  if (!email) return res.status(400).json({ error: 'Email gerekli.' });
+  try {
+    const [users] = await db.query('SELECT id, username, email_verified FROM users WHERE email = ?', [email]);
+    if (!users.length) return res.status(400).json({ error: 'Bu email ile kayıtlı kullanıcı bulunamadı.' });
+    if (users[0].email_verified) return res.status(400).json({ error: 'Email zaten doğrulanmış.' });
+    const newToken = require('crypto').randomBytes(32).toString('hex');
+    await db.query('UPDATE users SET verification_token = ? WHERE id = ?', [newToken, users[0].id]);
+    const { sendVerificationEmail } = require('../config/mailer');
+    await sendVerificationEmail({ toEmail: email, username: users[0].username, token: newToken });
+    res.json({ message: 'Doğrulama maili tekrar gönderildi.' });
+  } catch(e) {
+    res.status(500).json({ error: 'Hata oluştu.' });
+  }
+});
+
 router.get('/me', authMiddleware, async (req, res) => {
   const [rows] = await db.query(
     'SELECT id, username, full_name, avatar_url, bio, role, created_at FROM users WHERE id = ?',
@@ -90,22 +132,10 @@ router.get('/me', authMiddleware, async (req, res) => {
 });
 
 router.put('/me', authMiddleware, async (req, res) => {
-  const full_name  = sanitize(req.body.full_name);
-  const bio        = sanitize(req.body.bio);
-  const avatar_url = req.body.avatar_url || null;
-
-  if (avatar_url) {
-    await db.query('UPDATE users SET full_name=?, bio=?, avatar_url=? WHERE id=?',
-      [full_name, bio, avatar_url, req.user.id]);
-  } else {
-    await db.query('UPDATE users SET full_name=?, bio=? WHERE id=?',
-      [full_name, bio, req.user.id]);
-  }
-
-  const [[user]] = await db.query(
-    'SELECT id, username, full_name, bio, avatar_url FROM users WHERE id = ?', [req.user.id]
-  );
-  res.json({ message: 'Profil güncellendi.', user });
+  const full_name = sanitize(req.body.full_name);
+  const bio       = sanitize(req.body.bio);
+  await db.query('UPDATE users SET full_name=?, bio=? WHERE id=?', [full_name, bio, req.user.id]);
+  res.json({ message: 'Profil güncellendi.' });
 });
 
 module.exports = router;

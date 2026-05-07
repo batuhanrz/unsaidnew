@@ -3,6 +3,8 @@ const db       = require('./config/db');
 const { authMiddleware } = require('./middleware/auth');
 let sendPushToUser;
 try { sendPushToUser = require('./routes_push').sendPushToUser; } catch(e) {}
+let wsSendToUser;
+try { wsSendToUser = require('./server').wsSendToUser; } catch(e) {}
 
 // ── KONUŞMA BAŞLAT VEYA VAR OLANLA DEVam ─────────────────
 router.post('/conversations', authMiddleware, async (req, res) => {
@@ -131,6 +133,14 @@ router.post('/conversations/:id/messages', authMiddleware, async (req, res) => {
           icon: '/apple-touch-icon.png',
           badge: '/favicon-32.png',
           url: '/mesajlar.html?conv=' + convId
+        });
+      }
+      // WebSocket ile anlık bildirim
+      if (wsSendToUser) {
+        wsSendToUser(otherId, {
+          type: 'new_message',
+          convId,
+          message: msg
         });
       }
     } catch(e2) {}
