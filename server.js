@@ -145,6 +145,18 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // ─── API ROTLARI ────────────────────────────────
+app.get('/api/stats', async (req, res) => {
+  try {
+    const [[{ countries }]] = await db.query('SELECT COUNT(*) AS countries FROM countries');
+    const [[{ cities }]]    = await db.query('SELECT COUNT(*) AS cities FROM cities');
+    const [[{ posts }]]     = await db.query("SELECT COUNT(*) AS posts FROM posts WHERE status = 'published'");
+    const [[{ users }]]     = await db.query('SELECT COUNT(*) AS users FROM users WHERE email_verified = 1');
+    res.json({ countries, cities, posts, users });
+  } catch(e) {
+    res.json({ countries: 0, cities: 0, posts: 0, users: 0 });
+  }
+});
+
 app.use('/api/auth',    require('./routes/auth'));
 app.use('/api',         require('./routes/admin'));
 app.use('/api',         require('./routes/destinations'));
@@ -295,19 +307,6 @@ app.use('/api',         require('./routes_messages'));
 app.use('/api',         require('./routes_match'));
 
 // ─── SAĞLIK KONTROLÜ ───────────────────────────
-
-app.get('/api/stats', async (req, res) => {
-  try {
-    const [[{ countries }]] = await db.query('SELECT COUNT(*) AS countries FROM countries');
-    const [[{ cities }]]    = await db.query('SELECT COUNT(*) AS cities FROM cities');
-    const [[{ posts }]]     = await db.query("SELECT COUNT(*) AS posts FROM posts WHERE status = 'published'");
-    const [[{ users }]]     = await db.query('SELECT COUNT(*) AS users FROM users WHERE email_verified = 1');
-    res.json({ countries, cities, posts, users });
-  } catch(e) {
-    res.json({ countries: 0, cities: 0, posts: 0, users: 0 });
-  }
-});
-
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', site: 'batuhanriza.com', time: new Date() });
 });
