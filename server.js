@@ -150,13 +150,13 @@ app.get('/api/matches/activity', async (req, res) => {
   try {
     const [rows] = await db.query(`
       SELECT 
-        tm.destination_country AS country,
-        tm.destination_city AS city,
-        COUNT(DISTINCT tm.user_id) AS traveler_count,
-        MAX(tm.updated_at) AS last_activity
-      FROM travel_matches tm
-      WHERE tm.end_date >= CURDATE()
-      GROUP BY tm.destination_country, tm.destination_city
+        tp.country_name AS country,
+        tp.city_name AS city,
+        COUNT(DISTINCT tp.user_id) AS traveler_count,
+        MAX(tp.created_at) AS last_activity
+      FROM travel_plans tp
+      WHERE tp.date_to >= CURDATE() OR (tp.date_to IS NULL AND tp.date_from >= CURDATE())
+      GROUP BY tp.country_name, tp.city_name
       ORDER BY traveler_count DESC, last_activity DESC
       LIMIT 6
     `);
