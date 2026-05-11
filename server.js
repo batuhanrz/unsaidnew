@@ -155,9 +155,9 @@ app.get('/api/matches/activity', async (req, res) => {
         COUNT(DISTINCT tm.user_id) AS traveler_count,
         MAX(tm.updated_at) AS last_activity
       FROM travel_matches tm
-      WHERE tm.start_date >= CURDATE() - INTERVAL 30 DAY
+      WHERE tm.end_date >= CURDATE()
       GROUP BY tm.destination_country, tm.destination_city
-      ORDER BY last_activity DESC
+      ORDER BY traveler_count DESC, last_activity DESC
       LIMIT 6
     `);
     res.json(rows);
