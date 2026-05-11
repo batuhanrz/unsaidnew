@@ -145,6 +145,27 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // ─── API ROTLARI ────────────────────────────────
+
+app.get('/api/matches/activity', async (req, res) => {
+  try {
+    const [rows] = await db.query(`
+      SELECT 
+        tm.destination_country AS country,
+        tm.destination_city AS city,
+        COUNT(DISTINCT tm.user_id) AS traveler_count,
+        MAX(tm.updated_at) AS last_activity
+      FROM travel_matches tm
+      WHERE tm.start_date >= CURDATE() - INTERVAL 30 DAY
+      GROUP BY tm.destination_country, tm.destination_city
+      ORDER BY last_activity DESC
+      LIMIT 6
+    `);
+    res.json(rows);
+  } catch(e) {
+    res.json([]);
+  }
+});
+
 app.get('/api/stats', async (req, res) => {
   try {
     const [[{ countries }]] = await db.query('SELECT COUNT(*) AS countries FROM countries');
