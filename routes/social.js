@@ -637,7 +637,11 @@ module.exports = router;
 router.get('/notifications', authMiddleware, async (req, res) => {
   try {
     const [rows] = await db.query(
-      'SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 30',
+      `SELECT n.*, u.username AS from_username
+       FROM notifications n
+       LEFT JOIN users u ON u.id = n.from_user_id
+       WHERE n.user_id = ?
+       ORDER BY n.created_at DESC LIMIT 30`,
       [req.user.id]
     );
     res.json(rows);
