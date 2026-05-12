@@ -117,4 +117,25 @@ async function sendVerificationEmail({ toEmail, username, token }) {
   } catch(e) { console.error('Mail gönderilemedi (doğrulama):', e.message); }
 }
 
+
+async function sendPasswordResetEmail({ toEmail, username, token }) {
+  if (!process.env.RESEND_API_KEY) return;
+  const SITE_URL = process.env.SITE_URL || 'https://batuhanriza.com';
+  const resetUrl = `${SITE_URL}/reset-password.html?token=${token}`;
+  try {
+    await sendResendMail({
+      to: toEmail,
+      subject: 'Sifre sifirlama — UnsaidAtlas',
+      text: `Merhaba ${username}, sifre sifirlama talebinde bulundun. Su linke tikla: ${resetUrl} — Bu link 1 saat gecerlidir. Eger talepte bulunmadiysan bu maili gormezden gelebilirsin.`,
+      html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;background:#faf8f4;padding:40px;">
+        <h2 style="color:#c84b2f;font-family:Georgia,serif;">Sifre Sifirlama</h2>
+        <p style="color:#0f0e0d;line-height:1.6;">Merhaba <strong>${username}</strong>, sifre sifirlama talebinde bulundun.</p>
+        <a href="${resetUrl}" style="display:inline-block;margin:24px 0;background:#c84b2f;color:#fff;padding:14px 28px;text-decoration:none;font-weight:600;">Sifremi Sifirla</a>
+        <p style="color:#8a8479;font-size:13px;">Bu link 1 saat gecerlidir. Eger talepte bulunmadiysan bu maili gormezden gelebilirsin.</p>
+        <p style="color:#8a8479;font-size:12px;">UnsaidAtlas</p>
+      </div>`
+    });
+  } catch(e) { console.error('Mail gonderilemedi (sifre sifirlama):', e.message); }
+}
+
 module.exports = { sendNewUserAlert, sendNewPostAlert, sendFollowAlert, sendVerificationEmail, sendPasswordResetEmail };
