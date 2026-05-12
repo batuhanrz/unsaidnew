@@ -631,4 +631,34 @@ router.delete('/photos/:id', authMiddleware, async (req, res) => {
 });
 
 module.exports = router;
+
+// ── BİLDİRİMLER ──────────────────────────────────────────
+
+router.get('/notifications', authMiddleware, async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      'SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 30',
+      [req.user.id]
+    );
+    res.json(rows);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+router.get('/notifications/unread-count', authMiddleware, async (req, res) => {
+  try {
+    const [[{ count }]] = await db.query(
+      'SELECT COUNT(*) AS count FROM notifications WHERE user_id = ? AND is_read = 0',
+      [req.user.id]
+    );
+    res.json({ count });
+  } catch(e) { res.json({ count: 0 }); }
+});
+
+router.post('/notifications/read-all', authMiddleware, async (req, res) => {
+  try {
+    await db.query('UPDATE notifications SET is_read = 1 WHERE user_id = ?', [req.user.id]);
+    res.json({ ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
  
