@@ -314,7 +314,7 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
         subject,
         html,
         text: html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
-        name: subject + ' - ' + new Date().toLocaleDateString('tr-TR')
+        name: (subject + ' - ' + new Date().toLocaleDateString('tr-TR')).substring(0, 70)
       })
     });
     const data = await r.json();
