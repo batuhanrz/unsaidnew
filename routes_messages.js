@@ -85,7 +85,7 @@ router.get('/conversations/:id/messages', authMiddleware, async (req, res) => {
     // Diğer kullanıcı bilgisi
     const otherId = conv.user1_id === req.user.id ? conv.user2_id : conv.user1_id;
     const [[other]] = await db.query(
-      'SELECT id, username, full_name FROM users WHERE id = ?', [otherId]
+      'SELECT id, username, full_name, avatar_url FROM users WHERE id = ?', [otherId]
     );
 
     res.json({ messages, other, conv });
