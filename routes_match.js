@@ -71,7 +71,7 @@ router.get('/travel-plans/matches', authMiddleware, async (req, res) => {
     }
 
     const [matches] = await db.query(`
-      SELECT tp.*, u.username, u.full_name,
+      SELECT tp.*, u.username, u.full_name, u.avatar_url,
              COUNT(p.id) AS post_count
       FROM travel_plans tp
       JOIN users u ON u.id = tp.user_id
@@ -114,7 +114,7 @@ router.get('/travel-plans', async (req, res) => {
     params.push(limit);
 
     const [plans] = await db.query(`
-      SELECT tp.*, u.username, u.full_name,
+      SELECT tp.*, u.username, u.full_name, u.avatar_url,
              COUNT(DISTINCT p.id) AS post_count
       FROM travel_plans tp
       JOIN users u ON u.id = tp.user_id

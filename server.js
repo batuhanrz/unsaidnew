@@ -313,6 +313,7 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
         from: 'UnsaidAtlas <noreply@batuhanriza.com>',
         subject,
         html,
+        text: html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
         name: subject + ' - ' + new Date().toLocaleDateString('tr-TR')
       })
     });
