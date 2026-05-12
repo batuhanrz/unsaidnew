@@ -665,4 +665,30 @@ router.post('/notifications/read-all', authMiddleware, async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
+
+// Karşılıklı takip kontrolü
+router.get('/users/:id/mutual-follow', authMiddleware, async (req, res) => {
+  try {
+    const targetId = parseInt(req.params.id);
+    const myId = req.user.id;
+    
+    // Ben onu takip ediyor muyum?
+    const [f1] = await db.query(
+      'SELECT id FROM follows WHERE follower_id = ? AND following_id = ?',
+      [myId, targetId]
+    );
+    // O beni takip ediyor mu?
+    const [f2] = await db.query(
+      'SELECT id FROM follows WHERE follower_id = ? AND following_id = ?',
+      [targetId, myId]
+    );
+    
+    res.json({
+      i_follow: f1.length > 0,
+      they_follow: f2.length > 0,
+      mutual: f1.length > 0 && f2.length > 0
+    });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
  
