@@ -189,7 +189,7 @@ app.get('/api/top-travelers', async (req, res) => {
 // Live activity with avatars
 app.get('/api/matches/activity', async (req, res) => {
   try {
-    const [rows] = await db.query(\`
+    const [rows] = await db.query(`
       SELECT 
         tp.country_name AS country,
         tp.city_name AS city,
@@ -208,7 +208,7 @@ app.get('/api/matches/activity', async (req, res) => {
       GROUP BY tp.country_name, tp.city_name
       ORDER BY traveler_count DESC, last_activity DESC
       LIMIT 6
-    \`);
+    `);
     // travelers JSON parse
     rows.forEach(r => {
       try { r.travelers = JSON.parse(r.travelers).slice(0, 3); } catch(e) { r.travelers = []; }
