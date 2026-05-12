@@ -244,9 +244,16 @@ app.get('/api/admin/audience-id', async (req, res) => {
 
 // ── RESEND AUDIENCE SYNC ─────────────────────────────────
 app.post('/api/admin/sync-audience', async (req, res) => {
-  // Basit admin key kontrolü
-  if (req.headers['x-admin-key'] !== process.env.JWT_SECRET) {
-    return res.status(403).json({ error: 'Yetkisiz.' });
+  // JWT admin kontrolü
+  try {
+    const authHeader = req.headers['authorization'] || '';
+    const tok = authHeader.replace('Bearer ', '');
+    if (!tok) return res.status(403).json({ error: 'Token gerekli.' });
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.verify(tok, process.env.JWT_SECRET);
+    if (decoded.role !== 'admin') return res.status(403).json({ error: 'Admin yetkisi gerekli.' });
+  } catch(e) {
+    return res.status(403).json({ error: 'Geçersiz token.' });
   }
   try {
     const [users] = await db.query(
