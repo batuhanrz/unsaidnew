@@ -500,6 +500,17 @@ async function initDB() {
     await safeAlter(`ALTER TABLE users ADD COLUMN email_verified TINYINT(1) DEFAULT 0`);
 
     // Profil fotoğrafları
+    await db.query(`CREATE TABLE IF NOT EXISTS message_requests (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      from_user_id INT NOT NULL,
+      to_user_id INT NOT NULL,
+      status ENUM('pending','accepted','rejected') DEFAULT 'pending',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_request (from_user_id, to_user_id),
+      FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (to_user_id) REFERENCES users(id) ON DELETE CASCADE
+    )`);
+
     await db.query(`CREATE TABLE IF NOT EXISTS user_photos (
       id INT AUTO_INCREMENT PRIMARY KEY,
       user_id INT NOT NULL,

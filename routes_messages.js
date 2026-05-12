@@ -165,3 +165,133 @@ router.get('/messages/unread-count', authMiddleware, async (req, res) => {
 });
 
 module.exports = router;
+
+// ── MESAJ İSTEĞİ SİSTEMİ ─────────────────────────────────
+
+// Mesaj isteği gönder
+router.post('/message-requests', authMiddleware, async (req, res) => {
+  const myId = req.user.id;
+  const { userId } = req.body;
+  if (!userId) return res.status(400).json({ error: 'Kullanıcı ID gerekli.' });
+  if (parseInt(userId) === myId) return res.status(400).json({ error: 'Kendinle mesajlaşamazsın.' });
+
+  try {
+    // Zaten konuşma var mı?
+    const [existing] = await db.query(`
+      SELECT id FROM conversations
+      WHERE (user1_id = ? AND user2_id = ?) OR (user1_id = ? AND user2_id = ?)
+      LIMIT 1
+    `, [myId, userId, userId, myId]);
+    if (existing.length) return res.json({ type: 'existing', id: existing[0].id });
+
+    // Zaten istek var mı?
+    const [existingReq] = await db.query(
+      'SELECT id, status FROM message_requests WHERE from_user_id = ? AND to_user_id = ?',
+      [myId, userId]
+    );
+    if (existingReq.length) {
+      if (existingReq[0].status === 'pending') return res.status(400).json({ error: 'İstek zaten gönderildi.' });
+      if (existingReq[0].status === 'rejected') return res.status(400).json({ error: 'Bu kullanıcı isteğini reddetti.' });
+    }
+
+    const [result] = await db.query(
+      'INSERT INTO message_requests (from_user_id, to_user_id) VALUES (?,?) ON DUPLICATE KEY UPDATE status = "pending", created_at = NOW()',
+      [myId, userId]
+    );
+
+    // Bildirim gönder
+    const [[me]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [myId]);
+    const fromName = me ? (me.full_name || me.username) : 'Biri';
+    await db.query(
+      'INSERT INTO notifications (user_id, from_user_id, type, message) VALUES (?,?,?,?)',
+      [userId, myId, 'message_request', fromName + ' sana mesaj göndermek istiyor']
+    );
+    if (sendPushToUser) {
+      sendPushToUser(userId, {
+        title: '💬 Mesaj İsteği',
+        body: fromName + ' sana mesaj göndermek istiyor.',
+        icon: '/apple-touch-icon.png',
+        url: '/mesajlar.html'
+      });
+    }
+    res.status(201).json({ type: 'request_sent' });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Gelen mesaj isteklerini getir
+router.get('/message-requests', authMiddleware, async (req, res) => {
+  try {
+    const [rows] = await db.query(`
+      SELECT mr.*, u.username, u.full_name, u.avatar_url
+      FROM message_requests mr
+      JOIN users u ON u.id = mr.from_user_id
+      WHERE mr.to_user_id = ? AND mr.status = 'pending'
+      ORDER BY mr.created_at DESC
+    `, [req.user.id]);
+    res.json(rows);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// İsteği kabul et
+router.post('/message-requests/:id/accept', authMiddleware, async (req, res) => {
+  try {
+    const [[req_row]] = await db.query(
+      'SELECT * FROM message_requests WHERE id = ? AND to_user_id = ?',
+      [req.params.id, req.user.id]
+    );
+    if (!req_row) return res.status(404).json({ error: 'İstek bulunamadı.' });
+
+    await db.query('UPDATE message_requests SET status = "accepted" WHERE id = ?', [req.params.id]);
+
+    // Konuşma oluştur
+    const [result] = await db.query(
+      'INSERT INTO conversations (user1_id, user2_id) VALUES (?,?)',
+      [req_row.from_user_id, req.user.id]
+    );
+
+    // İstek sahibine bildirim
+    const [[me]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [req.user.id]);
+    const fromName = me ? (me.full_name || me.username) : 'Biri';
+    await db.query(
+      'INSERT INTO notifications (user_id, from_user_id, type, message) VALUES (?,?,?,?)',
+      [req_row.from_user_id, req.user.id, 'message_accepted', fromName + ' mesaj isteğini kabul etti']
+    );
+    if (sendPushToUser) {
+      sendPushToUser(req_row.from_user_id, {
+        title: '✅ İstek Kabul Edildi',
+        body: fromName + ' mesaj isteğini kabul etti.',
+        icon: '/apple-touch-icon.png',
+        url: '/mesajlar.html?conv=' + result.insertId
+      });
+    }
+    res.json({ type: 'accepted', convId: result.insertId });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// İsteği reddet
+router.post('/message-requests/:id/reject', authMiddleware, async (req, res) => {
+  try {
+    const [[req_row]] = await db.query(
+      'SELECT * FROM message_requests WHERE id = ? AND to_user_id = ?',
+      [req.params.id, req.user.id]
+    );
+    if (!req_row) return res.status(404).json({ error: 'İstek bulunamadı.' });
+    await db.query('UPDATE message_requests SET status = "rejected" WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// Mesaj isteği durumunu kontrol et
+router.get('/message-requests/status/:userId', authMiddleware, async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      'SELECT * FROM message_requests WHERE from_user_id = ? AND to_user_id = ?',
+      [req.user.id, req.params.userId]
+    );
+    if (!rows.length) return res.json({ status: 'none' });
+    res.json({ status: rows[0].status, id: rows[0].id });
+  } catch(e) { res.json({ status: 'none' }); }
+});
+
