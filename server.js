@@ -146,25 +146,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // ─── API ROTLARI ────────────────────────────────
 
-app.get('/api/matches/activity', async (req, res) => {
-  try {
-    const [rows] = await db.query(`
-      SELECT 
-        tp.country_name AS country,
-        tp.city_name AS city,
-        COUNT(DISTINCT tp.user_id) AS traveler_count,
-        MAX(tp.created_at) AS last_activity
-      FROM travel_plans tp
-      WHERE tp.date_to >= CURDATE() OR (tp.date_to IS NULL AND tp.date_from >= CURDATE())
-      GROUP BY tp.country_name, tp.city_name
-      ORDER BY traveler_count DESC, last_activity DESC
-      LIMIT 6
-    `);
-    res.json(rows);
-  } catch(e) {
-    res.json([]);
-  }
-});
+
 
 app.get('/api/stats', async (req, res) => {
   try {
@@ -172,9 +154,68 @@ app.get('/api/stats', async (req, res) => {
     const [[{ cities }]]    = await db.query('SELECT COUNT(*) AS cities FROM cities');
     const [[{ posts }]]     = await db.query("SELECT COUNT(*) AS posts FROM posts WHERE status = 'published'");
     const [[{ users }]]     = await db.query('SELECT COUNT(*) AS users FROM users WHERE email_verified = 1');
-    res.json({ countries, cities, posts, users });
+    const [[{ matches }]]   = await db.query('SELECT COUNT(*) AS matches FROM travel_plans');
+    res.json({ countries, cities, posts, users, matches });
   } catch(e) {
-    res.json({ countries: 0, cities: 0, posts: 0, users: 0 });
+    res.json({ countries: 0, cities: 0, posts: 0, users: 0, matches: 0 });
+  }
+});
+
+// Top gezginler
+app.get('/api/top-travelers', async (req, res) => {
+  try {
+    const [rows] = await db.query(`
+      SELECT 
+        u.id, u.username, u.full_name, u.avatar_url,
+        COUNT(DISTINCT p.id) AS post_count,
+        COALESCE(SUM(p.likes_count), 0) AS total_likes,
+        COUNT(DISTINCT tp.id) AS plan_count,
+        (COUNT(DISTINCT p.id) * 10 + COALESCE(SUM(p.likes_count), 0) * 2 + COUNT(DISTINCT tp.id) * 5) AS score
+      FROM users u
+      LEFT JOIN posts p ON p.user_id = u.id AND p.status = 'published'
+      LEFT JOIN travel_plans tp ON tp.user_id = u.id
+      WHERE u.email_verified = 1 AND u.role != 'admin'
+      GROUP BY u.id
+      HAVING post_count > 0 OR plan_count > 0
+      ORDER BY score DESC
+      LIMIT 5
+    `);
+    res.json(rows);
+  } catch(e) {
+    res.json([]);
+  }
+});
+
+// Live activity with avatars
+app.get('/api/matches/activity', async (req, res) => {
+  try {
+    const [rows] = await db.query(\`
+      SELECT 
+        tp.country_name AS country,
+        tp.city_name AS city,
+        COUNT(DISTINCT tp.user_id) AS traveler_count,
+        MAX(tp.created_at) AS last_activity,
+        JSON_ARRAYAGG(
+          JSON_OBJECT(
+            'username', u.username,
+            'avatar_url', u.avatar_url,
+            'full_name', u.full_name
+          )
+        ) AS travelers
+      FROM travel_plans tp
+      JOIN users u ON u.id = tp.user_id
+      WHERE tp.date_to >= CURDATE() OR (tp.date_to IS NULL AND tp.date_from >= CURDATE())
+      GROUP BY tp.country_name, tp.city_name
+      ORDER BY traveler_count DESC, last_activity DESC
+      LIMIT 6
+    \`);
+    // travelers JSON parse
+    rows.forEach(r => {
+      try { r.travelers = JSON.parse(r.travelers).slice(0, 3); } catch(e) { r.travelers = []; }
+    });
+    res.json(rows);
+  } catch(e) {
+    res.json([]);
   }
 });
 
