@@ -40,7 +40,7 @@ router.get('/conversations', authMiddleware, async (req, res) => {
     const [convs] = await db.query(`
       SELECT c.id, c.last_message_at,
              CASE WHEN c.user1_id = ? THEN c.user2_id ELSE c.user1_id END AS other_user_id,
-             u.username AS other_username, u.full_name AS other_name,
+             u.username AS other_username, u.full_name AS other_name, u.avatar_url AS other_avatar,
              (SELECT content FROM messages WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1) AS last_message,
              (SELECT COUNT(*) FROM messages WHERE conversation_id = c.id AND sender_id != ? AND is_read = 0) AS unread_count
       FROM conversations c
