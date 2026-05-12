@@ -318,7 +318,8 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
       })
     });
     const data = await r.json();
-    if (!r.ok) return res.status(400).json({ error: data.message || 'Broadcast oluşturulamadı.' });
+    console.error('Resend broadcast yanıt:', r.status, JSON.stringify(data));
+    if (!r.ok) return res.status(400).json({ error: data.message || data.name || JSON.stringify(data) });
 
     // Broadcast'i gönder
     const sendR = await fetch('https://api.resend.com/broadcasts/' + data.id + '/send', {
