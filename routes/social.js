@@ -520,3 +520,113 @@ router.delete('/photos/:id', authMiddleware, async (req, res) => {
 });
 
 module.exports = router;
+
+// ── PROFİL FOTOĞRAFLARI ──────────────────────────────────
+
+// Fotoğrafları getir (herkese açık)
+router.get('/users/:username/photos', async (req, res) => {
+  try {
+    const [user] = await db.query('SELECT id FROM users WHERE username = ?', [req.params.username]);
+    if (!user.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    const userId = user[0].id;
+    const viewerId = null; // public endpoint
+
+    const [photos] = await db.query(`
+      SELECT up.*, 
+        COUNT(DISTINCT upl.id) AS like_count,
+        0 AS liked_by_me
+      FROM user_photos up
+      LEFT JOIN user_photo_likes upl ON upl.photo_id = up.id
+      WHERE up.user_id = ?
+      GROUP BY up.id
+      ORDER BY up.created_at DESC
+      LIMIT 3
+    `, [userId]);
+    res.json(photos);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// Fotoğrafları getir (giriş yapmış kullanıcı için beğeni durumu)
+router.get('/profile/photos', authMiddleware, async (req, res) => {
+  const { username } = req.query;
+  try {
+    const [user] = await db.query('SELECT id FROM users WHERE username = ?', [username]);
+    if (!user.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    const profileId = user[0].id;
+
+    const [photos] = await db.query(`
+      SELECT up.*, 
+        COUNT(DISTINCT upl.id) AS like_count,
+        SUM(CASE WHEN upl.user_id = ? THEN 1 ELSE 0 END) AS liked_by_me
+      FROM user_photos up
+      LEFT JOIN user_photo_likes upl ON upl.photo_id = up.id
+      WHERE up.user_id = ?
+      GROUP BY up.id
+      ORDER BY up.created_at DESC
+      LIMIT 3
+    `, [req.user.id, profileId]);
+    res.json(photos);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// Fotoğraf ekle (max 3)
+router.post('/profile/photos', authMiddleware, async (req, res) => {
+  const { url, public_id } = req.body;
+  if (!url) return res.status(400).json({ error: 'URL gerekli.' });
+  try {
+    const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM user_photos WHERE user_id = ?', [req.user.id]);
+    if (count >= 3) return res.status(400).json({ error: 'En fazla 3 fotoğraf ekleyebilirsin.' });
+    const [result] = await db.query(
+      'INSERT INTO user_photos (user_id, url, public_id) VALUES (?,?,?)',
+      [req.user.id, url, public_id || null]
+    );
+    res.status(201).json({ id: result.insertId, url, public_id });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// Fotoğraf sil
+router.delete('/profile/photos/:id', authMiddleware, async (req, res) => {
+  try {
+    await db.query('DELETE FROM user_photos WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
+    res.json({ ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// Fotoğraf beğen / beğeniyi geri al
+router.post('/profile/photos/:id/like', authMiddleware, async (req, res) => {
+  const photoId = parseInt(req.params.id);
+  try {
+    const [[photo]] = await db.query('SELECT user_id FROM user_photos WHERE id = ?', [photoId]);
+    if (!photo) return res.status(404).json({ error: 'Fotoğraf bulunamadı.' });
+    if (photo.user_id === req.user.id) return res.status(400).json({ error: 'Kendi fotoğrafını beğenemezsin.' });
+
+    const [existing] = await db.query('SELECT id FROM user_photo_likes WHERE photo_id = ? AND user_id = ?', [photoId, req.user.id]);
+    if (existing.length) {
+      await db.query('DELETE FROM user_photo_likes WHERE photo_id = ? AND user_id = ?', [photoId, req.user.id]);
+      res.json({ liked: false });
+    } else {
+      await db.query('INSERT INTO user_photo_likes (photo_id, user_id) VALUES (?,?)', [photoId, req.user.id]);
+      // Bildirim gönder
+      const [me] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [req.user.id]);
+      const fromName = me.length ? (me[0].full_name || me[0].username) : 'Biri';
+      await db.query(
+        'INSERT INTO notifications (user_id, from_user_id, type, message) VALUES (?,?,?,?)',
+        [photo.user_id, req.user.id, 'like', fromName + ' profiline eklediğin fotoğrafı beğendi']
+      ).catch(() => {});
+      // Push notification
+      try {
+        const { sendPushToUser } = require('./routes_push');
+        if (sendPushToUser) {
+          sendPushToUser(photo.user_id, {
+            title: '❤️ Fotoğrafın beğenildi!',
+            body: fromName + ' profiline eklediğin fotoğrafı beğendi.',
+            icon: '/apple-touch-icon.png',
+            url: '/profil.html'
+          });
+        }
+      } catch(e2) {}
+      res.json({ liked: true });
+    }
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+

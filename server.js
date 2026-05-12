@@ -498,6 +498,26 @@ async function initDB() {
     await safeAlter(`ALTER TABLE users ADD COLUMN full_name VARCHAR(100)`);
     await safeAlter(`ALTER TABLE users ADD COLUMN avatar_url VARCHAR(255)`);
     await safeAlter(`ALTER TABLE users ADD COLUMN email_verified TINYINT(1) DEFAULT 0`);
+
+    // Profil fotoğrafları
+    await db.query(`CREATE TABLE IF NOT EXISTS user_photos (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      url VARCHAR(500) NOT NULL,
+      public_id VARCHAR(200),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )`);
+
+    await db.query(`CREATE TABLE IF NOT EXISTS user_photo_likes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      photo_id INT NOT NULL,
+      user_id INT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_like (photo_id, user_id),
+      FOREIGN KEY (photo_id) REFERENCES user_photos(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )`);
     await safeAlter(`ALTER TABLE users ADD COLUMN reset_token VARCHAR(64)`);
     await safeAlter(`ALTER TABLE users ADD COLUMN reset_token_expires DATETIME`);
     await safeAlter(`ALTER TABLE users ADD COLUMN verification_token VARCHAR(64)`);
