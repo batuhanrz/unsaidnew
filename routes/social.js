@@ -658,6 +658,13 @@ router.get('/notifications/unread-count', authMiddleware, async (req, res) => {
   } catch(e) { res.json({ count: 0 }); }
 });
 
+router.post('/notifications/:id/read', authMiddleware, async (req, res) => {
+  try {
+    await db.query('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
+    res.json({ ok: true });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 router.post('/notifications/read-all', authMiddleware, async (req, res) => {
   try {
     await db.query('UPDATE notifications SET is_read = 1 WHERE user_id = ?', [req.user.id]);
