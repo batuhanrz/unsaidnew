@@ -283,6 +283,19 @@ router.post('/message-requests/:id/reject', authMiddleware, async (req, res) => 
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
+
+// Bana gelen istek var mı? (profil sayfası için)
+router.get('/message-requests/received/:fromUserId', authMiddleware, async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      'SELECT id, status FROM message_requests WHERE from_user_id = ? AND to_user_id = ? AND status = "pending"',
+      [req.params.fromUserId, req.user.id]
+    );
+    if (!rows.length) return res.json({ status: 'none' });
+    res.json({ status: 'pending', id: rows[0].id });
+  } catch(e) { res.json({ status: 'none' }); }
+});
+
 // Mesaj isteği durumunu kontrol et
 router.get('/message-requests/status/:userId', authMiddleware, async (req, res) => {
   try {
