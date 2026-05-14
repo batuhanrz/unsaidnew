@@ -286,7 +286,9 @@ app.post('/api/admin/sync-audience', async (req, res) => {
 });
 
 // ── BROADCAST MAİL ──────────────────────────────────────
-app.post('/api/admin/send-broadcast', async (req, res) => {
+
+// ── BROADCAST TEST MAİLİ (sadece admin'e) ───────────────
+app.post('/api/admin/test-broadcast', async (req, res) => {
   const token = req.headers.authorization?.replace('Bearer ', '');
   if (!token) return res.status(401).json({ error: 'Yetkisiz.' });
   try {
@@ -298,36 +300,124 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
   const { subject, html } = req.body;
   if (!subject || !html) return res.status(400).json({ error: 'Konu ve içerik zorunlu.' });
 
-  const AUDIENCE_ID = process.env.RESEND_AUDIENCE_ID;
-  if (!AUDIENCE_ID) return res.status(400).json({ error: 'RESEND_AUDIENCE_ID eksik.' });
+  const SITE_URL = process.env.SITE_URL || 'https://batuhanriza.com';
+  const adminEmail = process.env.ADMIN_EMAIL || 'batuhan@batuhanriza.com';
 
+  // Admin hesabını DB'den çek
   try {
-    const r = await fetch('https://api.resend.com/broadcasts', {
+    const [admins] = await db.query(
+      "SELECT id, email, username, full_name FROM users WHERE role = 'admin' LIMIT 1"
+    );
+    const u = admins[0] || { id: 0, email: adminEmail, username: 'batuhan_rz', full_name: 'Batuhan' };
+
+    const trackingParam = `ref=email&uid=${u.id}`;
+    const personalHtml = html
+      .replace(/href="https:\/\/batuhanriza\.com"/g,        `href="${SITE_URL}?${trackingParam}"`)
+      .replace(/href="https:\/\/batuhanriza\.com\?([^"]*)"/g, `href="${SITE_URL}?$1&uid=${u.id}"`)
+      .replace(/href="(https:\/\/batuhanriza\.com\/[^"?]*)"/g, `href="$1?${trackingParam}"`);
+
+    const finalHtml = personalHtml
+      .replace(/\{\{username\}\}/g, u.username || u.full_name || 'Gezgin')
+      .replace(/Merhaba,/g, `Merhaba ${u.username || u.full_name || 'Gezgin'},`);
+
+    // [TEST] prefix ekle konu başlığına
+    const testSubject = '[TEST] ' + subject;
+
+    const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + process.env.RESEND_API_KEY,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        audience_id: AUDIENCE_ID,
         from: 'UnsaidAtlas <noreply@batuhanriza.com>',
-        subject,
-        html,
-        text: html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
-        name: (subject + ' - ' + new Date().toLocaleDateString('tr-TR')).substring(0, 70)
+        to: [adminEmail],
+        subject: testSubject,
+        html: finalHtml,
+        text: finalHtml.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
       })
     });
-    const data = await r.json();
-    console.error('Resend broadcast yanıt:', r.status, JSON.stringify(data));
-    if (!r.ok) return res.status(400).json({ error: data.message || data.name || JSON.stringify(data) });
 
-    // Broadcast'i gönder
-    const sendR = await fetch('https://api.resend.com/broadcasts/' + data.id + '/send', {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + process.env.RESEND_API_KEY }
+    const data = await r.json();
+    if (!r.ok) return res.status(400).json({ error: data.message || JSON.stringify(data) });
+    res.json({ ok: true, sentTo: adminEmail, subject: testSubject });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/admin/send-broadcast', async (req, res) => {
+  // Admin kontrolü
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: 'Yetkisiz.' });
+  try {
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.role !== 'admin') return res.status(403).json({ error: 'Admin gerekli.' });
+  } catch(e) { return res.status(401).json({ error: 'Geçersiz token.' }); }
+
+  const { subject, html } = req.body;
+  if (!subject || !html) return res.status(400).json({ error: 'Konu ve içerik zorunlu.' });
+
+  const SITE_URL = process.env.SITE_URL || 'https://batuhanriza.com';
+
+  try {
+    // Tüm doğrulanmış kullanıcıları çek
+    const [users] = await db.query(
+      "SELECT id, email, username, full_name FROM users WHERE email_verified = 1 AND email IS NOT NULL AND email != ''"
+    );
+
+    let sent = 0, failed = 0, errors = [];
+
+    for (const u of users) {
+      // Her kullanıcıya özel izleme linki — tüm linkleri kişiselleştir
+      const trackingParam = `ref=email&uid=${u.id}`;
+      const personalHtml = html
+        .replace(/href="https:\/\/batuhanriza\.com"/g,       `href="${SITE_URL}?${trackingParam}"`)
+        .replace(/href="https:\/\/batuhanriza\.com\?([^"]*)"/g, `href="${SITE_URL}?$1&uid=${u.id}"`)
+        .replace(/href="(https:\/\/batuhanriza\.com\/[^"?]*)"/g, `href="$1?${trackingParam}"`);
+
+      // Kişisel selamlama — mail içinde {{username}} varsa değiştir
+      const finalHtml = personalHtml
+        .replace(/\{\{username\}\}/g, u.username || u.full_name || 'Gezgin')
+        .replace(/Merhaba,/g, `Merhaba ${u.username || u.full_name || 'Gezgin'},`);
+
+      try {
+        const r = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + process.env.RESEND_API_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            from: 'UnsaidAtlas <noreply@batuhanriza.com>',
+            to: [u.email],
+            subject,
+            html: finalHtml,
+            text: finalHtml.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+          })
+        });
+        if (r.ok) { sent++; }
+        else {
+          const errData = await r.json();
+          failed++;
+          errors.push({ email: u.email, error: errData.message || JSON.stringify(errData) });
+        }
+      } catch(e) {
+        failed++;
+        errors.push({ email: u.email, error: e.message });
+      }
+
+      // Rate limit: 2 mail/sn (Resend limiti aşmamak için)
+      await new Promise(r => setTimeout(r, 500));
+    }
+
+    res.json({
+      total: users.length,
+      sent,
+      failed,
+      errors: errors.length ? errors : undefined
     });
-    const sendData = await sendR.json();
-    res.json({ id: data.id, ...sendData });
   } catch(e) {
     res.status(500).json({ error: e.message });
   }
@@ -393,10 +483,12 @@ app.get('/api/login-logs', async (req, res) => {
     const where  = source ? 'WHERE ll.source = ?' : '';
 
     const [logs] = await db.query(
-      `SELECT ll.id, ll.user_id, ll.ip, ll.user_agent, ll.source, ll.created_at,
-              u.username, u.full_name
+      `SELECT ll.id, ll.user_id, ll.ip, ll.user_agent, ll.source, ll.email_uid, ll.created_at,
+              u.username, u.full_name,
+              eu.username AS email_username
        FROM login_logs ll
        JOIN users u ON u.id = ll.user_id
+       LEFT JOIN users eu ON eu.id = ll.email_uid
        ${where}
        ORDER BY ll.created_at DESC
        LIMIT ?`, params
@@ -796,6 +888,7 @@ async function initDB() {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )`);
     await safeAlter(`ALTER TABLE login_logs ADD COLUMN source VARCHAR(50) DEFAULT 'manual'`);
+    await safeAlter(`ALTER TABLE login_logs ADD COLUMN email_uid INT DEFAULT NULL`);
 
     console.log('✅ Schema güncellemeleri tamamlandı');
   } catch(e) {

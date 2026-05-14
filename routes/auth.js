@@ -214,8 +214,8 @@ router.post('/log-session', authMiddleware, async (req, res) => {
     );
     if (!recent.length) {
       await db.query(
-        'INSERT INTO login_logs (user_id, ip, user_agent, source) VALUES (?,?,?,?)',
-        [req.user.id, ip, ua, source]
+        'INSERT INTO login_logs (user_id, ip, user_agent, source, email_uid) VALUES (?,?,?,?,?)',
+        [req.user.id, ip, ua, source, req.body.email_uid || null]
       );
     }
     res.json({ ok: true });
