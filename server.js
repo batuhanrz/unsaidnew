@@ -484,7 +484,7 @@ app.get('/api/login-logs', async (req, res) => {
 
     const [logs] = await db.query(
       `SELECT ll.id, ll.user_id, ll.ip, ll.user_agent, ll.source, ll.email_uid, ll.created_at,
-              u.username, u.full_name,
+              u.username, u.full_name, u.email,
               eu.username AS email_username
        FROM login_logs ll
        JOIN users u ON u.id = ll.user_id
