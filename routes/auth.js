@@ -79,7 +79,7 @@ router.post('/login', async (req, res) => {
     );
     const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || null;
     const ua = req.headers['user-agent'] || null;
-    db.query('INSERT INTO login_logs (user_id, ip, user_agent) VALUES (?,?,?)', [user.id, ip, ua]).catch(()=>{});
+    db.query('INSERT INTO login_logs (user_id, ip, user_agent, source) VALUES (?,?,?,?)', [user.id, ip, ua, 'manual']).catch(()=>{});
     res.json({ message: 'Giriş başarılı!', token,
       user: { id: user.id, username: user.username, full_name: user.full_name, role: user.role, avatar_url: user.avatar_url }
     });
@@ -102,6 +102,9 @@ router.get('/verify', async (req, res) => {
       { id: user.id, username: user.username, role: user.role },
       process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN }
     );
+    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || null;
+    const ua = req.headers['user-agent'] || null;
+    db.query('INSERT INTO login_logs (user_id, ip, user_agent, source) VALUES (?,?,?,?)', [user.id, ip, ua, 'email_verify']).catch(()=>{});
     res.json({ message: 'Email doğrulandı!', token: jwtToken, user: { id: user.id, username: user.username, role: user.role } });
   } catch(err) {
     res.status(500).json({ error: 'Doğrulama sırasında hata oluştu.' });
@@ -195,6 +198,30 @@ router.put('/me', authMiddleware, async (req, res) => {
   const bio       = sanitize(req.body.bio);
   await db.query('UPDATE users SET full_name=?, bio=? WHERE id=?', [full_name, bio, req.user.id]);
   res.json({ message: 'Profil güncellendi.' });
+});
+
+
+// ── Oturum Logu (email linkinden gelenler) ───────────────
+router.post('/log-session', authMiddleware, async (req, res) => {
+  try {
+    const ip     = req.headers['x-forwarded-for'] || req.socket.remoteAddress || null;
+    const ua     = req.headers['user-agent'] || null;
+    const source = req.body.source || 'email_link';
+    // Aynı kullanıcıdan son 5 dk içinde aynı source'dan log varsa tekrar ekleme
+    const [recent] = await db.query(
+      'SELECT id FROM login_logs WHERE user_id = ? AND source = ? AND created_at > DATE_SUB(NOW(), INTERVAL 5 MINUTE)',
+      [req.user.id, source]
+    );
+    if (!recent.length) {
+      await db.query(
+        'INSERT INTO login_logs (user_id, ip, user_agent, source) VALUES (?,?,?,?)',
+        [req.user.id, ip, ua, source]
+      );
+    }
+    res.json({ ok: true });
+  } catch(e) {
+    res.status(500).json({ error: 'Log hatası.' });
+  }
 });
 
 module.exports = router;

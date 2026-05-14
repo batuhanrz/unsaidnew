@@ -377,6 +377,36 @@ app.use('/api',         require('./routes_push'));
 app.use('/api',         require('./routes_messages'));
 app.use('/api',         require('./routes_match'));
 
+
+// ─── GİRİŞ LOGLARI (Admin) ──────────────────────
+app.get('/api/login-logs', async (req, res) => {
+  try {
+    const authHeader = req.headers['authorization'] || '';
+    const token = authHeader.replace('Bearer ', '');
+    if (!token) return res.status(401).json({ error: 'Token gerekli.' });
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.role !== 'admin') return res.status(403).json({ error: 'Admin yetkisi gerekli.' });
+
+    const limit  = Math.min(parseInt(req.query.limit) || 50, 500);
+    const source = req.query.source || null;
+    const params = source ? [source, limit] : [limit];
+    const where  = source ? 'WHERE ll.source = ?' : '';
+
+    const [logs] = await db.query(
+      `SELECT ll.id, ll.user_id, ll.ip, ll.user_agent, ll.source, ll.created_at,
+              u.username, u.full_name
+       FROM login_logs ll
+       JOIN users u ON u.id = ll.user_id
+       ${where}
+       ORDER BY ll.created_at DESC
+       LIMIT ?`, params
+    );
+    res.json(logs);
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ─── SAĞLIK KONTROLÜ ───────────────────────────
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', site: 'batuhanriza.com', time: new Date() });
@@ -761,9 +791,11 @@ async function initDB() {
       user_id INT NOT NULL,
       ip VARCHAR(64),
       user_agent VARCHAR(500),
+      source VARCHAR(50) DEFAULT 'manual',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )`);
+    await safeAlter(`ALTER TABLE login_logs ADD COLUMN source VARCHAR(50) DEFAULT 'manual'`);
 
     console.log('✅ Schema güncellemeleri tamamlandı');
   } catch(e) {
