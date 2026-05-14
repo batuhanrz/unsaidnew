@@ -287,6 +287,24 @@ app.post('/api/admin/sync-audience', async (req, res) => {
 
 // ── BROADCAST MAİL ──────────────────────────────────────
 
+
+// ── KULLANICI LİSTESİ (Mail seçimi için) ─────────────────
+app.get('/api/admin/users-list', async (req, res) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: 'Yetkisiz.' });
+  try {
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.role !== 'admin') return res.status(403).json({ error: 'Admin gerekli.' });
+    const [users] = await db.query(
+      `SELECT id, username, full_name, email, avatar_url, created_at
+       FROM users WHERE email_verified = 1
+       ORDER BY created_at DESC`
+    );
+    res.json(users);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── BROADCAST TEST MAİLİ (sadece admin'e) ───────────────
 app.post('/api/admin/test-broadcast', async (req, res) => {
   const token = req.headers.authorization?.replace('Bearer ', '');
@@ -362,10 +380,20 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
   const SITE_URL = process.env.SITE_URL || 'https://batuhanriza.com';
 
   try {
-    // Tüm doğrulanmış kullanıcıları çek
-    const [users] = await db.query(
-      "SELECT id, email, username, full_name FROM users WHERE email_verified = 1 AND email IS NOT NULL AND email != ''"
-    );
+    // Seçili veya tüm doğrulanmış kullanıcıları çek
+    const { userIds } = req.body;
+    let users;
+    if (userIds && userIds.length) {
+      const placeholders = userIds.map(() => '?').join(',');
+      [users] = await db.query(
+        `SELECT id, email, username, full_name FROM users WHERE email_verified = 1 AND id IN (${placeholders})`,
+        userIds
+      );
+    } else {
+      [users] = await db.query(
+        "SELECT id, email, username, full_name FROM users WHERE email_verified = 1 AND email IS NOT NULL AND email != ''"
+      );
+    }
 
     let sent = 0, failed = 0, errors = [];
 
