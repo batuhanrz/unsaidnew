@@ -67,6 +67,9 @@ router.post('/login', async (req, res) => {
     if (!valid || users.length === 0)
       return res.status(401).json({ error: 'Email veya şifre hatalı.' });
     const user = users[0];
+    if (user.is_suspended) {
+      return res.status(403).json({ error: 'Hesabınız askıya alınmıştır. Detaylı bilgi için mail@batuhanriza.com adresine yazın.' });
+    }
     if (!user.email_verified) {
       const newToken = crypto.randomBytes(32).toString('hex');
       await db.query('UPDATE users SET verification_token = ? WHERE id = ?', [newToken, user.id]);
