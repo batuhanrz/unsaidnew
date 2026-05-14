@@ -297,8 +297,8 @@ app.get('/api/admin/users-list', async (req, res) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     if (decoded.role !== 'admin') return res.status(403).json({ error: 'Admin gerekli.' });
     const [users] = await db.query(
-      `SELECT id, username, full_name, email, avatar_url, created_at
-       FROM users WHERE email_verified = 1
+      `SELECT id, username, full_name, email, avatar_url, email_verified, created_at
+       FROM users
        ORDER BY created_at DESC`
     );
     res.json(users);
@@ -386,12 +386,12 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
     if (userIds && userIds.length) {
       const placeholders = userIds.map(() => '?').join(',');
       [users] = await db.query(
-        `SELECT id, email, username, full_name FROM users WHERE email_verified = 1 AND id IN (${placeholders})`,
+        `SELECT id, email, username, full_name FROM users WHERE id IN (${placeholders})`,
         userIds
       );
     } else {
       [users] = await db.query(
-        "SELECT id, email, username, full_name FROM users WHERE email_verified = 1 AND email IS NOT NULL AND email != ''"
+        "SELECT id, email, username, full_name FROM users WHERE email IS NOT NULL AND email != ''"
       );
     }
 
