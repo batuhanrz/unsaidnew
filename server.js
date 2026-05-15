@@ -329,10 +329,18 @@ app.post('/api/admin/test-broadcast', async (req, res) => {
     const u = admins[0] || { id: 0, email: adminEmail, username: 'batuhan_rz', full_name: 'Batuhan' };
 
     const trackingParam = `ref=email&uid=${u.id}`;
+    const crypto = require('crypto');
+    const API_HOST = process.env.RAILWAY_PUBLIC_DOMAIN
+      ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
+      : 'https://patient-vision-production.up.railway.app';
+    const unsubToken = crypto.createHmac('sha256', process.env.JWT_SECRET || 'secret')
+      .update(String(u.id)).digest('hex').substring(0, 16);
+    const unsubUrl = `${API_HOST}/api/unsubscribe?uid=${u.id}&token=${unsubToken}`;
     const personalHtml = html
       .replace(/href="https:\/\/batuhanriza\.com"/g,        `href="${SITE_URL}?${trackingParam}"`)
       .replace(/href="https:\/\/batuhanriza\.com\?([^"]*)"/g, `href="${SITE_URL}?$1&uid=${u.id}"`)
-      .replace(/href="(https:\/\/batuhanriza\.com\/[^"?]*)"/g, `href="$1?${trackingParam}"`);
+      .replace(/href="(https:\/\/batuhanriza\.com\/[^"?]*)"/g, `href="$1?${trackingParam}"`)
+      .replace(/mailto:(?:mail|batuhan)@batuhanriza\.com\?subject=Abonelikten%20Cik/g, unsubUrl);
 
     const finalHtml = personalHtml
       .replace(/\{\{username\}\}/g, u.username || u.full_name || 'Gezgin')
@@ -403,7 +411,10 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
       const crypto = require('crypto');
       const unsubToken = crypto.createHmac('sha256', process.env.JWT_SECRET || 'secret')
         .update(String(u.id)).digest('hex').substring(0, 16);
-      const unsubUrl = `${SITE_URL}/api/unsubscribe?uid=${u.id}&token=${unsubToken}`;
+      const API_HOST = process.env.RAILWAY_PUBLIC_DOMAIN
+        ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
+        : 'https://patient-vision-production.up.railway.app';
+      const unsubUrl = `${API_HOST}/api/unsubscribe?uid=${u.id}&token=${unsubToken}`;
       const personalHtml = html
         .replace(/href="https:\/\/batuhanriza\.com"/g,       `href="${SITE_URL}?${trackingParam}"`)
         .replace(/href="https:\/\/batuhanriza\.com\?([^"]*)"/g, `href="${SITE_URL}?$1&uid=${u.id}"`)
