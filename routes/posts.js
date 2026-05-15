@@ -81,7 +81,13 @@ router.get('/:slug', async (req, res) => {
     // Görüntülenme sayısını artır
     await db.query('UPDATE posts SET views = views + 1 WHERE id = ?', [posts[0].id]);
 
-    res.json(posts[0]);
+    // Bağlantıları çek
+    const [links] = await db.query(
+      'SELECT id, title, url, link_type, description FROM post_links WHERE post_id = ? ORDER BY id ASC',
+      [posts[0].id]
+    );
+
+    res.json({ ...posts[0], links });
   } catch(err) {
     res.status(500).json({ error: 'Yazı yüklenemedi.' });
   }
@@ -145,6 +151,19 @@ router.post('/', authMiddleware, async (req, res) => {
     }
     sendNewPostAlert({ title, excerpt: finalExcerpt, username, country: countryName, city: cityName }).catch(() => {});
   } catch(e) {}
+
+  // Bağlantıları kaydet
+  const links = req.body.links;
+  if (links && Array.isArray(links) && links.length) {
+    const postId = result.insertId;
+    for (const link of links) {
+      if (!link.url || !link.url.trim()) continue;
+      await db.query(
+        'INSERT INTO post_links (post_id, title, url, link_type) VALUES (?,?,?,?)',
+        [postId, link.title || link.url, link.url.trim(), link.type || 'diger']
+      ).catch(() => {});
+    }
+  }
 
   res.status(201).json({ id: result.insertId, message: 'Yazı gönderildi, onay bekliyor.' });
 });
