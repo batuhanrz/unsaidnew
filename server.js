@@ -536,16 +536,16 @@ app.get('/api/login-logs', async (req, res) => {
 // ── ABONELİKTEN ÇIKMA ────────────────────────────────────
 app.get('/api/unsubscribe', async (req, res) => {
   const { uid, token } = req.query;
-  if (!uid) return res.redirect('/unsubscribe.html?error=invalid');
+  if (!uid) return res.redirect('https://batuhanriza.com/unsubscribe.html?error=invalid');
   try {
     const crypto = require('crypto');
     const expected = crypto.createHmac('sha256', process.env.JWT_SECRET || 'secret')
       .update(String(uid)).digest('hex').substring(0, 16);
-    if (token !== expected) return res.redirect('/unsubscribe.html?error=invalid');
+    if (token !== expected) return res.redirect('https://batuhanriza.com/unsubscribe.html?error=invalid');
     await db.query('UPDATE users SET is_unsubscribed = 1 WHERE id = ?', [uid]);
-    res.redirect('/unsubscribe.html?success=1');
+    res.redirect('https://batuhanriza.com/unsubscribe.html?success=1');
   } catch(e) {
-    res.redirect('/unsubscribe.html?error=server');
+    res.redirect('https://batuhanriza.com/unsubscribe.html?error=server');
   }
 });
 
