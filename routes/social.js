@@ -630,6 +630,39 @@ router.delete('/photos/:id', authMiddleware, async (req, res) => {
   res.json({ message: 'Fotoğraf silindi.' });
 });
 
+
+// ── Takipçi listesi ───────────────────────────────────────
+router.get('/users/:username/followers', async (req, res) => {
+  try {
+    const [user] = await db.query('SELECT id FROM users WHERE username = ?', [req.params.username]);
+    if (!user.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    const [followers] = await db.query(`
+      SELECT u.id, u.username, u.full_name, u.avatar_url
+      FROM follows f
+      JOIN users u ON u.id = f.follower_id
+      WHERE f.following_id = ?
+      ORDER BY f.created_at DESC
+    `, [user[0].id]);
+    res.json(followers);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── Takip edilenler listesi ───────────────────────────────
+router.get('/users/:username/following', async (req, res) => {
+  try {
+    const [user] = await db.query('SELECT id FROM users WHERE username = ?', [req.params.username]);
+    if (!user.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    const [following] = await db.query(`
+      SELECT u.id, u.username, u.full_name, u.avatar_url
+      FROM follows f
+      JOIN users u ON u.id = f.following_id
+      WHERE f.follower_id = ?
+      ORDER BY f.created_at DESC
+    `, [user[0].id]);
+    res.json(following);
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = router;
 
 // ── BİLDİRİMLER ──────────────────────────────────────────
