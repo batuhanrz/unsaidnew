@@ -6,7 +6,7 @@ const { authMiddleware, adminOnly } = require('../middleware/auth');
 router.get('/users', authMiddleware, adminOnly, async (req, res) => {
   try {
     const [users] = await db.query(
-      `SELECT id, username, full_name, email, role, avatar_url, is_suspended, created_at
+      `SELECT id, username, full_name, email, role, avatar_url, is_suspended, is_unsubscribed, created_at
        FROM users
        ORDER BY created_at DESC`
     );
