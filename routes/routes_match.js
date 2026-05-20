@@ -1,6 +1,6 @@
 const router = require('express').Router();
-const db     = require('./config/db');
-const { authMiddleware } = require('./middleware/auth');
+const db     = require('../config/db');
+const { authMiddleware } = require('../middleware/auth');
 
 // ── SEYAHAT PLANI EKLE ───────────────────────────────────
 router.post('/travel-plans', authMiddleware, async (req, res) => {
