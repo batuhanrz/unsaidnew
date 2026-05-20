@@ -131,4 +131,21 @@ router.get('/travel-plans', async (req, res) => {
   }
 });
 
+
+// ── Koltuk dolu/boş güncelle ─────────────────────────────
+router.put('/travel-plans/:id/companion-filled', authMiddleware, async (req, res) => {
+  const id = parseInt(req.params.id);
+  const { filled } = req.body;
+  try {
+    // Sadece kendi planı güncellenebilsin
+    const [plans] = await db.query('SELECT user_id, companion_slots FROM travel_plans WHERE id = ?', [id]);
+    if (!plans.length) return res.status(404).json({ error: 'Plan bulunamadı.' });
+    if (plans[0].user_id !== req.user.id) return res.status(403).json({ error: 'Yetkisiz.' });
+    const maxSlots = plans[0].companion_slots;
+    const newFilled = Math.max(0, Math.min(parseInt(filled) || 0, maxSlots));
+    await db.query('UPDATE travel_plans SET companion_filled = ? WHERE id = ?', [newFilled, id]);
+    res.json({ ok: true, companion_filled: newFilled, companion_slots: maxSlots });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = router;
