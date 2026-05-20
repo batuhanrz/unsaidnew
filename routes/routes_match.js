@@ -4,7 +4,7 @@ const { authMiddleware } = require('../middleware/auth');
 
 // ── SEYAHAT PLANI EKLE ───────────────────────────────────
 router.post('/travel-plans', authMiddleware, async (req, res) => {
-  const { country_name, city_name, date_from, date_to, description, travel_style, vehicle_type, vehicle_subtype, companion_slots } = req.body;
+  const { country_name, city_name, date_from, date_to, description, travel_style, vehicle_type, vehicle_subtype, companion_slots, departure_name } = req.body;
   if (!country_name) return res.status(400).json({ error: 'Ülke zorunlu.' });
   if (!date_from)    return res.status(400).json({ error: 'Gidiş tarihi zorunlu.' });
 
@@ -16,10 +16,10 @@ router.post('/travel-plans', authMiddleware, async (req, res) => {
     );
 
     const [result] = await db.query(
-      `INSERT INTO travel_plans (user_id, country_name, city_name, date_from, date_to, description, travel_style, vehicle_type, vehicle_subtype, companion_slots)
-       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO travel_plans (user_id, country_name, city_name, date_from, date_to, description, travel_style, vehicle_type, vehicle_subtype, companion_slots, departure_name)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
       [req.user.id, country_name, city_name||null, date_from, date_to||null,
-       description?.trim()||null, travel_style||'genel', vehicle_type||null, vehicle_subtype||null, companion_slots||0]
+       description?.trim()||null, travel_style||'genel', vehicle_type||null, vehicle_subtype||null, companion_slots||0, departure_name||null]
     );
 
     res.status(201).json({ id: result.insertId, message: 'Plan eklendi!' });
