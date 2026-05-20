@@ -727,6 +727,7 @@ async function initDB() {
     await safeAlter(`ALTER TABLE users ADD COLUMN is_suspended TINYINT(1) DEFAULT 0`);
     await safeAlter(`ALTER TABLE users ADD COLUMN is_unsubscribed TINYINT(1) DEFAULT 0`);
     await safeAlter(`ALTER TABLE travel_plans ADD COLUMN vehicle_type ENUM('ucak','otobus','araba','motor','tren','diger') DEFAULT NULL`);
+    await safeAlter(`ALTER TABLE travel_plans ADD COLUMN vehicle_subtype VARCHAR(20) DEFAULT NULL`);
     await safeAlter(`ALTER TABLE travel_plans ADD COLUMN companion_slots TINYINT DEFAULT 0`);
     await safeAlter(`ALTER TABLE travel_plans ADD COLUMN companion_filled TINYINT DEFAULT 0`);
     await safeAlter(`UPDATE users SET email_verified = 1 WHERE role = 'admin'`);
