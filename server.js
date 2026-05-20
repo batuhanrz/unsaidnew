@@ -192,29 +192,54 @@ app.get('/api/matches/activity', async (req, res) => {
     const [rows] = await db.query(`
       SELECT 
         tp.country_name AS country,
-        tp.city_name AS city,
-        COUNT(DISTINCT tp.user_id) AS traveler_count,
-        MAX(tp.created_at) AS last_activity,
-        JSON_ARRAYAGG(
-          JSON_OBJECT(
-            'username', u.username,
-            'avatar_url', u.avatar_url,
-            'full_name', u.full_name
-          )
-        ) AS travelers
+        tp.city_name    AS city,
+        tp.vehicle_type,
+        tp.companion_slots,
+        tp.companion_filled,
+        tp.created_at,
+        u.username,
+        u.avatar_url,
+        u.full_name
       FROM travel_plans tp
       JOIN users u ON u.id = tp.user_id
       WHERE tp.date_to >= CURDATE() OR (tp.date_to IS NULL AND tp.date_from >= CURDATE())
-      GROUP BY tp.country_name, tp.city_name
-      ORDER BY traveler_count DESC, last_activity DESC
-      LIMIT 6
+      ORDER BY tp.created_at DESC
     `);
-    // travelers JSON parse
+
+    // JS'de grupla
+    const groups = {};
     rows.forEach(r => {
-      try { r.travelers = JSON.parse(r.travelers).slice(0, 3); } catch(e) { r.travelers = []; }
+      const key = (r.country || '') + '||' + (r.city || '');
+      if (!groups[key]) {
+        groups[key] = {
+          country: r.country,
+          city: r.city,
+          last_activity: r.created_at,
+          vehicle_type: r.vehicle_type,
+          companion_slots: r.companion_slots || 0,
+          companion_filled: r.companion_filled || 0,
+          travelers: []
+        };
+      }
+      if (groups[key].travelers.length < 3) {
+        groups[key].travelers.push({ username: r.username, avatar_url: r.avatar_url, full_name: r.full_name });
+      }
+      // Yol arkadaşı arayan planı öne çıkar
+      if (r.companion_slots > 0) {
+        groups[key].vehicle_type    = r.vehicle_type;
+        groups[key].companion_slots = r.companion_slots;
+        groups[key].companion_filled = r.companion_filled || 0;
+      }
     });
-    res.json(rows);
+
+    const result = Object.values(groups)
+      .map(g => ({ ...g, traveler_count: g.travelers.length }))
+      .sort((a, b) => b.traveler_count - a.traveler_count || new Date(b.last_activity) - new Date(a.last_activity))
+      .slice(0, 6);
+
+    res.json(result);
   } catch(e) {
+    console.error('matches/activity hata:', e.message);
     res.json([]);
   }
 });
