@@ -1,0 +1,134 @@
+const router = require('express').Router();
+const db     = require('./config/db');
+const { authMiddleware } = require('./middleware/auth');
+
+// ── SEYAHAT PLANI EKLE ───────────────────────────────────
+router.post('/travel-plans', authMiddleware, async (req, res) => {
+  const { country_name, city_name, date_from, date_to, description, travel_style, vehicle_type, companion_slots } = req.body;
+  if (!country_name) return res.status(400).json({ error: 'Ülke zorunlu.' });
+  if (!date_from)    return res.status(400).json({ error: 'Gidiş tarihi zorunlu.' });
+
+  try {
+    // Aynı planı tekrar eklemesin
+    await db.query(
+      'DELETE FROM travel_plans WHERE user_id = ? AND country_name = ? AND date_from = ?',
+      [req.user.id, country_name, date_from]
+    );
+
+    const [result] = await db.query(
+      `INSERT INTO travel_plans (user_id, country_name, city_name, date_from, date_to, description, travel_style, vehicle_type, companion_slots)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      [req.user.id, country_name, city_name||null, date_from, date_to||null,
+       description?.trim()||null, travel_style||'genel', vehicle_type||null, companion_slots||0]
+    );
+
+    res.status(201).json({ id: result.insertId, message: 'Plan eklendi!' });
+  } catch(e) {
+    res.status(500).json({ error: 'Plan eklenemedi: ' + e.message });
+  }
+});
+
+// ── KENDİ PLANLARINI GETİR ───────────────────────────────
+router.get('/travel-plans/mine', authMiddleware, async (req, res) => {
+  try {
+    const [plans] = await db.query(
+      `SELECT * FROM travel_plans WHERE user_id = ? AND (date_to IS NULL OR date_to >= CURDATE())
+       ORDER BY date_from ASC`,
+      [req.user.id]
+    );
+    res.json(plans);
+  } catch(e) {
+    res.status(500).json({ error: 'Planlar yüklenemedi.' });
+  }
+});
+
+// ── PLAN SİL ─────────────────────────────────────────────
+router.delete('/travel-plans/:id', authMiddleware, async (req, res) => {
+  try {
+    await db.query('DELETE FROM travel_plans WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
+    res.json({ message: 'Plan silindi.' });
+  } catch(e) {
+    res.status(500).json({ error: 'Silinemedi.' });
+  }
+});
+
+// ── EŞLEŞEN GEZGİNLERİ BUL ───────────────────────────────
+router.get('/travel-plans/matches', authMiddleware, async (req, res) => {
+  const { country_name, date_from, date_to } = req.query;
+
+  try {
+    // Önce kullanıcının kendi planlarını al, sonra eşleşenleri bul
+    let conditions = ['tp.user_id != ?', "tp.date_from >= CURDATE()"];
+    let params     = [req.user.id];
+
+    if (country_name) { conditions.push('tp.country_name = ?'); params.push(country_name); }
+    if (date_from && date_to) {
+      conditions.push('tp.date_from <= ? AND (tp.date_to >= ? OR tp.date_to IS NULL)');
+      params.push(date_to, date_from);
+    } else if (date_from) {
+      conditions.push('tp.date_from BETWEEN ? AND DATE_ADD(?, INTERVAL 30 DAY)');
+      params.push(date_from, date_from);
+    }
+
+    const [matches] = await db.query(`
+      SELECT tp.*, u.username, u.full_name, u.avatar_url,
+             COUNT(p.id) AS post_count
+      FROM travel_plans tp
+      JOIN users u ON u.id = tp.user_id
+      LEFT JOIN posts p ON p.author_id = tp.user_id AND p.status = 'published'
+      WHERE ${conditions.join(' AND ')}
+      GROUP BY tp.id
+      ORDER BY tp.date_from ASC
+      LIMIT 30
+    `, params);
+
+    res.json(matches);
+  } catch(e) {
+    res.status(500).json({ error: 'Eşleşmeler yüklenemedi.' });
+  }
+});
+
+// ── TÜM AÇIK PLANLAR (explore) ───────────────────────────
+router.get('/travel-plans', async (req, res) => {
+  const country   = req.query.country   || null;
+  const dateFrom  = req.query.date_from || null;
+  const dateTo    = req.query.date_to   || null;
+  const myUserId  = req.query.my_user_id ? parseInt(req.query.my_user_id) : null;
+  const limit     = Math.min(parseInt(req.query.limit)||20, 50);
+
+  try {
+    let where  = "(tp.date_to >= CURDATE() OR (tp.date_to IS NULL AND tp.date_from >= CURDATE()))";
+    let params = [];
+    if (country) { where += ' AND tp.country_name = ?'; params.push(country); }
+    if (myUserId) { where += ' AND tp.user_id != ?'; params.push(myUserId); }
+
+    // Tarih aralığı overlap filtresi — en az 1 gün kesişim
+    if (dateFrom && dateTo) {
+      where += ' AND tp.date_from <= ? AND (tp.date_to >= ? OR tp.date_to IS NULL)';
+      params.push(dateTo, dateFrom);
+    } else if (dateFrom) {
+      where += ' AND (tp.date_to >= ? OR tp.date_to IS NULL)';
+      params.push(dateFrom);
+    }
+
+    params.push(limit);
+
+    const [plans] = await db.query(`
+      SELECT tp.*, u.username, u.full_name, u.avatar_url,
+             COUNT(DISTINCT p.id) AS post_count
+      FROM travel_plans tp
+      JOIN users u ON u.id = tp.user_id
+      LEFT JOIN posts p ON p.author_id = tp.user_id AND p.status = 'published'
+      WHERE ${where}
+      GROUP BY tp.id
+      ORDER BY tp.date_from ASC
+      LIMIT ?
+    `, params);
+
+    res.json(plans);
+  } catch(e) {
+    res.status(500).json({ error: 'Planlar yüklenemedi: ' + e.message });
+  }
+});
+
+module.exports = router;
