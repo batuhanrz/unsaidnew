@@ -6,7 +6,7 @@ function makeUnsubLink(userId) {
   if (!userId) return 'mailto:mail@batuhanriza.com?subject=Abonelikten%20Cik';
   const token = crypto.createHmac('sha256', process.env.JWT_SECRET || 'secret')
     .update(String(userId)).digest('hex').substring(0, 16);
-  const SITE_URL = process.env.SITE_URL || 'https://batuhanriza.com';
+  const SITE_URL = process.env.SITE_URL || 'https://unsaidatlas.com';
   return `${SITE_URL}/api/unsubscribe?uid=${userId}&token=${token}`;
 }
 
@@ -14,7 +14,7 @@ async function sendResendMail({ to, subject, html }) {
   if (!process.env.RESEND_API_KEY) return;
   return new Promise((resolve, reject) => {
     const body = JSON.stringify({
-      from: 'UnsaidAtlas <noreply@batuhanriza.com>',
+      from: 'UnsaidAtlas <noreply@unsaidatlas.com>',
       to: [to],
       subject,
       html
@@ -53,7 +53,7 @@ async function sendNewUserAlert({ username, email }) {
         <p><strong>Kullanıcı adı:</strong> ${username}</p>
         <p><strong>Email:</strong> ${email}</p>
         <p><strong>Tarih:</strong> ${new Date().toLocaleString('tr-TR')}</p>
-        <a href="https://batuhanriza.com/admin.html" style="color:#c84b2f;">Admin Paneli →</a>
+        <a href="https://unsaidatlas.com/admin.html" style="color:#c84b2f;">Admin Paneli →</a>
       </div>`
     });
   } catch(e) { console.error('Mail gönderilemedi (yeni kullanıcı):', e.message); }
@@ -73,7 +73,7 @@ async function sendNewPostAlert({ title, excerpt, username, country, city }) {
         <p><strong>Yazar:</strong> ${username}</p>
         <p><strong>Konum:</strong> ${location}</p>
         ${excerpt ? `<p><strong>Özet:</strong> ${excerpt}</p>` : ''}
-        <a href="https://batuhanriza.com/admin.html" style="background:#c84b2f;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px;display:inline-block;margin-top:8px;">
+        <a href="https://unsaidatlas.com/admin.html" style="background:#c84b2f;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px;display:inline-block;margin-top:8px;">
           Admin Panelde İncele →
         </a>
       </div>`
@@ -94,7 +94,7 @@ async function sendFollowAlert({ toEmail, toName, fromName }) {
         <p>Merhaba <strong>${toName}</strong>,</p>
         <p><strong>${fromName}</strong> seni takip etmeye başladı.</p>
         <p style="color:#888;margin-top:24px;">UnsaidAtlas topluluğuna katkıların takdir ediliyor!</p>
-        <a href="https://batuhanriza.com" style="background:#c84b2f;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px;display:inline-block;margin-top:16px;">
+        <a href="https://unsaidatlas.com" style="background:#c84b2f;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px;display:inline-block;margin-top:16px;">
           Siteye Git →
         </a>
       </div>`
@@ -105,7 +105,7 @@ async function sendFollowAlert({ toEmail, toName, fromName }) {
 // ── Email doğrulama maili ────────────────────────────────
 async function sendVerificationEmail({ toEmail, username, token }) {
   if (!process.env.RESEND_API_KEY) return;
-  const SITE_URL = process.env.SITE_URL || 'https://batuhanriza.com';
+  const SITE_URL = process.env.SITE_URL || 'https://unsaidatlas.com';
   const verifyUrl = `${SITE_URL}/verify.html?token=${token}`;
   try {
     await sendResendMail({
