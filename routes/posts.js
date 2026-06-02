@@ -176,6 +176,11 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
 
   // Yayınlanırken ülke/şehir otomatik DB'ye ekle
   if (status === 'published') {
+    // Yazı sahibine +10 puan (ilk yayınlanmada)
+    const [[pInfo]] = await db.query('SELECT author_id, status FROM posts WHERE id = ?', [req.params.id]);
+    if (pInfo && pInfo.status !== 'published') {
+      await db.query('UPDATE users SET points = COALESCE(points, 0) + 10 WHERE id = ?', [pInfo.author_id]).catch(()=>{});
+    }
     const [postRows] = await db.query(
       'SELECT id, title, country_id, city_id, excerpt, free_country, free_city, free_flag FROM posts WHERE id = ?',
       [req.params.id]

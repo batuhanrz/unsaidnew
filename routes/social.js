@@ -39,6 +39,8 @@ router.post('/posts/:id/like', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Kendi yazını beğenemezsin.' });
 
     await db.query('INSERT INTO likes (user_id, post_id) VALUES (?, ?)', [userId, postId]);
+    // Yazı sahibine +2 puan
+    await db.query('UPDATE users u JOIN posts p ON p.id = ? SET u.points = COALESCE(u.points, 0) + 2 WHERE u.id = p.author_id', [postId]).catch(()=>{});
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM likes WHERE post_id = ?', [postId]);
     // Bildirim: yazı sahibine
     try {

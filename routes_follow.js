@@ -36,6 +36,8 @@ router.post('/users/:id/follow', authMiddleware, async (req, res) => {
 
   // Takip et
   await db.query('INSERT INTO follows (follower_id, following_id) VALUES (?,?)', [followerId, followingId]);
+  // Takip edilene +1 puan
+  await db.query('UPDATE users SET points = COALESCE(points, 0) + 1 WHERE id = ?', [followingId]).catch(()=>{});
 
   // Bildirim gönder
   const [[from]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [followerId]);
