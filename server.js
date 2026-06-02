@@ -192,54 +192,29 @@ app.get('/api/matches/activity', async (req, res) => {
     const [rows] = await db.query(`
       SELECT 
         tp.country_name AS country,
-        tp.city_name    AS city,
-        tp.vehicle_type,
-        tp.companion_slots,
-        tp.companion_filled,
-        tp.created_at,
-        u.username,
-        u.avatar_url,
-        u.full_name
+        tp.city_name AS city,
+        COUNT(DISTINCT tp.user_id) AS traveler_count,
+        MAX(tp.created_at) AS last_activity,
+        JSON_ARRAYAGG(
+          JSON_OBJECT(
+            'username', u.username,
+            'avatar_url', u.avatar_url,
+            'full_name', u.full_name
+          )
+        ) AS travelers
       FROM travel_plans tp
       JOIN users u ON u.id = tp.user_id
       WHERE tp.date_to >= CURDATE() OR (tp.date_to IS NULL AND tp.date_from >= CURDATE())
-      ORDER BY tp.created_at DESC
+      GROUP BY tp.country_name, tp.city_name
+      ORDER BY traveler_count DESC, last_activity DESC
+      LIMIT 6
     `);
-
-    // JS'de grupla
-    const groups = {};
+    // travelers JSON parse
     rows.forEach(r => {
-      const key = (r.country || '') + '||' + (r.city || '');
-      if (!groups[key]) {
-        groups[key] = {
-          country: r.country,
-          city: r.city,
-          last_activity: r.created_at,
-          vehicle_type: r.vehicle_type,
-          companion_slots: r.companion_slots || 0,
-          companion_filled: r.companion_filled || 0,
-          travelers: []
-        };
-      }
-      if (groups[key].travelers.length < 3) {
-        groups[key].travelers.push({ username: r.username, avatar_url: r.avatar_url, full_name: r.full_name });
-      }
-      // Yol arkadaşı arayan planı öne çıkar
-      if (r.companion_slots > 0) {
-        groups[key].vehicle_type    = r.vehicle_type;
-        groups[key].companion_slots = r.companion_slots;
-        groups[key].companion_filled = r.companion_filled || 0;
-      }
+      try { r.travelers = JSON.parse(r.travelers).slice(0, 3); } catch(e) { r.travelers = []; }
     });
-
-    const result = Object.values(groups)
-      .map(g => ({ ...g, traveler_count: g.travelers.length }))
-      .sort((a, b) => b.traveler_count - a.traveler_count || new Date(b.last_activity) - new Date(a.last_activity))
-      .slice(0, 6);
-
-    res.json(result);
+    res.json(rows);
   } catch(e) {
-    console.error('matches/activity hata:', e.message);
     res.json([]);
   }
 });
@@ -282,7 +257,7 @@ app.post('/api/admin/sync-audience', async (req, res) => {
   }
   try {
     const [users] = await db.query(
-      "SELECT id, email, username, full_name FROM users WHERE email IS NOT NULL AND email != '' AND is_unsubscribed = 0"
+      "SELECT id, email, username, full_name FROM users WHERE email IS NOT NULL AND email != ''"
     );
     const RESEND_API_KEY = process.env.RESEND_API_KEY;
     const AUDIENCE_ID   = process.env.RESEND_AUDIENCE_ID;
@@ -354,18 +329,10 @@ app.post('/api/admin/test-broadcast', async (req, res) => {
     const u = admins[0] || { id: 0, email: adminEmail, username: 'batuhan_rz', full_name: 'Batuhan' };
 
     const trackingParam = `ref=email&uid=${u.id}`;
-    const crypto = require('crypto');
-    const API_HOST = process.env.RAILWAY_PUBLIC_DOMAIN
-      ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-      : 'https://patient-vision-production.up.railway.app';
-    const unsubToken = crypto.createHmac('sha256', process.env.JWT_SECRET || 'secret')
-      .update(String(u.id)).digest('hex').substring(0, 16);
-    const unsubUrl = `${API_HOST}/api/unsubscribe?uid=${u.id}&token=${unsubToken}`;
     const personalHtml = html
       .replace(/href="https:\/\/batuhanriza\.com"/g,        `href="${SITE_URL}?${trackingParam}"`)
       .replace(/href="https:\/\/batuhanriza\.com\?([^"]*)"/g, `href="${SITE_URL}?$1&uid=${u.id}"`)
-      .replace(/href="(https:\/\/batuhanriza\.com\/[^"?]*)"/g, `href="$1?${trackingParam}"`)
-      .replace(/mailto:(?:mail|batuhan)@batuhanriza\.com\?subject=Abonelikten%20Cik/g, unsubUrl);
+      .replace(/href="(https:\/\/batuhanriza\.com\/[^"?]*)"/g, `href="$1?${trackingParam}"`);
 
     const finalHtml = personalHtml
       .replace(/\{\{username\}\}/g, u.username || u.full_name || 'Gezgin')
@@ -424,7 +391,7 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
       );
     } else {
       [users] = await db.query(
-        "SELECT id, email, username, full_name FROM users WHERE email IS NOT NULL AND email != '' AND is_unsubscribed = 0"
+        "SELECT id, email, username, full_name FROM users WHERE email IS NOT NULL AND email != ''"
       );
     }
 
@@ -433,18 +400,10 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
     for (const u of users) {
       // Her kullanıcıya özel izleme linki — tüm linkleri kişiselleştir
       const trackingParam = `ref=email&uid=${u.id}`;
-      const crypto = require('crypto');
-      const unsubToken = crypto.createHmac('sha256', process.env.JWT_SECRET || 'secret')
-        .update(String(u.id)).digest('hex').substring(0, 16);
-      const API_HOST = process.env.RAILWAY_PUBLIC_DOMAIN
-        ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-        : 'https://patient-vision-production.up.railway.app';
-      const unsubUrl = `${API_HOST}/api/unsubscribe?uid=${u.id}&token=${unsubToken}`;
       const personalHtml = html
         .replace(/href="https:\/\/batuhanriza\.com"/g,       `href="${SITE_URL}?${trackingParam}"`)
         .replace(/href="https:\/\/batuhanriza\.com\?([^"]*)"/g, `href="${SITE_URL}?$1&uid=${u.id}"`)
-        .replace(/href="(https:\/\/batuhanriza\.com\/[^"?]*)"/g, `href="$1?${trackingParam}"`)
-        .replace(/mailto:(?:mail|batuhan)@batuhanriza\.com\?subject=Abonelikten%20Cik/g, unsubUrl);
+        .replace(/href="(https:\/\/batuhanriza\.com\/[^"?]*)"/g, `href="$1?${trackingParam}"`);
 
       // Kişisel selamlama — mail içinde {{username}} varsa değiştir
       const finalHtml = personalHtml
@@ -534,7 +493,7 @@ app.get('/api/search', async (req, res) => {
 app.use('/api',         require('./routes_tips'));
 app.use('/api',         require('./routes_push'));
 app.use('/api',         require('./routes_messages'));
-app.use('/api',         require('./routes/routes_match'));
+app.use('/api',         require('./routes_match'));
 
 
 // ─── GİRİŞ LOGLARI (Admin) ──────────────────────
@@ -569,19 +528,30 @@ app.get('/api/login-logs', async (req, res) => {
 });
 
 
-// ── ABONELİKTEN ÇIKMA ────────────────────────────────────
-app.get('/api/unsubscribe', async (req, res) => {
-  const { uid, token } = req.query;
-  if (!uid) return res.redirect('https://batuhanriza.com/unsubscribe.html?error=invalid');
+// ── KULLANICI BÜYÜME GRAFİĞİ ─────────────────────────────
+app.get('/api/admin/user-growth', async (req, res) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: 'Yetkisiz.' });
   try {
-    const crypto = require('crypto');
-    const expected = crypto.createHmac('sha256', process.env.JWT_SECRET || 'secret')
-      .update(String(uid)).digest('hex').substring(0, 16);
-    if (token !== expected) return res.redirect('https://batuhanriza.com/unsubscribe.html?error=invalid');
-    await db.query('UPDATE users SET is_unsubscribed = 1 WHERE id = ?', [uid]);
-    res.redirect('https://batuhanriza.com/unsubscribe.html?success=1');
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.role !== 'admin') return res.status(403).json({ error: 'Admin gerekli.' });
+  } catch(e) { return res.status(401).json({ error: 'Geçersiz token.' }); }
+
+  const days = Math.min(parseInt(req.query.days) || 30, 365);
+  try {
+    const [rows] = await db.query(`
+      SELECT 
+        DATE(created_at) AS date,
+        COUNT(*) AS count
+      FROM users
+      WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+      GROUP BY DATE(created_at)
+      ORDER BY date ASC
+    `, [days]);
+    res.json(rows);
   } catch(e) {
-    res.redirect('https://batuhanriza.com/unsubscribe.html?error=server');
+    res.status(500).json({ error: e.message });
   }
 });
 
@@ -750,12 +720,6 @@ async function initDB() {
     await safeAlter(`ALTER TABLE users ADD COLUMN reset_token_expires DATETIME`);
     await safeAlter(`ALTER TABLE users ADD COLUMN verification_token VARCHAR(64)`);
     await safeAlter(`ALTER TABLE users ADD COLUMN is_suspended TINYINT(1) DEFAULT 0`);
-    await safeAlter(`ALTER TABLE users ADD COLUMN is_unsubscribed TINYINT(1) DEFAULT 0`);
-    await safeAlter(`ALTER TABLE travel_plans ADD COLUMN vehicle_type ENUM('ucak','otobus','araba','motor','tren','diger') DEFAULT NULL`);
-    await safeAlter(`ALTER TABLE travel_plans ADD COLUMN vehicle_subtype VARCHAR(20) DEFAULT NULL`);
-    await safeAlter(`ALTER TABLE travel_plans ADD COLUMN departure_name VARCHAR(100) DEFAULT NULL`);
-    await safeAlter(`ALTER TABLE travel_plans ADD COLUMN companion_slots TINYINT DEFAULT 0`);
-    await safeAlter(`ALTER TABLE travel_plans ADD COLUMN companion_filled TINYINT DEFAULT 0`);
     await safeAlter(`UPDATE users SET email_verified = 1 WHERE role = 'admin'`);
     await safeAlter(`DELETE ps1 FROM push_subscriptions ps1 INNER JOIN push_subscriptions ps2 WHERE ps1.id > ps2.id AND ps1.endpoint = ps2.endpoint`);
     await safeAlter(`ALTER TABLE push_subscriptions ADD UNIQUE KEY unique_endpoint (endpoint(500))`);
