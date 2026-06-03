@@ -22,6 +22,35 @@ router.post('/travel-plans', authMiddleware, async (req, res) => {
        description?.trim()||null, travel_style||'genel', vehicle_type||null, vehicle_subtype||null, companion_slots||0, departure_name||null]
     );
 
+    // Aynı ülkeye/şehre gidecek diğer kullanıcılara bildirim gönder
+    try {
+      const cityCondition = city_name ? 'AND tp.city_name = ?' : '';
+      const cityParams = city_name ? [req.user.id, country_name, city_name] : [req.user.id, country_name];
+      const [matchingUsers] = await db.query(`
+        SELECT DISTINCT tp.user_id, u.username
+        FROM travel_plans tp
+        JOIN users u ON u.id = tp.user_id
+        WHERE tp.user_id != ?
+          AND tp.country_name = ?
+          ${cityCondition}
+          AND (tp.date_to >= CURDATE() OR (tp.date_to IS NULL AND tp.date_from >= CURDATE()))
+      `, cityParams);
+
+      if (matchingUsers.length > 0) {
+        const [[me]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [req.user.id]);
+        const myName = me ? (me.full_name || me.username) : 'Biri';
+        const dest = city_name ? `${country_name} · ${city_name}` : country_name;
+        const message = `${myName} senin gittiğin ${dest} rotasına seyahat planı ekledi! 🗺️`;
+
+        for (const u of matchingUsers) {
+          await db.query(
+            'INSERT INTO notifications (user_id, from_user_id, type, message) VALUES (?,?,?,?)',
+            [u.user_id, req.user.id, 'match', message]
+          ).catch(() => {});
+        }
+      }
+    } catch(e) { /* bildirim hatası sessizce geç */ }
+
     res.status(201).json({ id: result.insertId, message: 'Plan eklendi!' });
   } catch(e) {
     res.status(500).json({ error: 'Plan eklenemedi: ' + e.message });
