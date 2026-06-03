@@ -191,6 +191,7 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
       // free_country / free_city kolonlarından veya excerpt'ten çıkar
       let freeCountry = post.free_country || null;
       let freeCity    = post.free_city    || null;
+      let free_flag   = post.free_flag    || null;
       if (!freeCountry && post.excerpt) {
         const m = post.excerpt.match(/\[([^\]]+)\]/);
         if (m) {
