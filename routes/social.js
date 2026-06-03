@@ -39,8 +39,6 @@ router.post('/posts/:id/like', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Kendi yazını beğenemezsin.' });
 
     await db.query('INSERT INTO likes (user_id, post_id) VALUES (?, ?)', [userId, postId]);
-    // Yazı sahibine +2 puan
-    await db.query('UPDATE users u JOIN posts p ON p.id = ? SET u.points = COALESCE(u.points, 0) + 2 WHERE u.id = p.author_id', [postId]).catch(()=>{});
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM likes WHERE post_id = ?', [postId]);
     // Bildirim: yazı sahibine
     try {
@@ -378,7 +376,29 @@ router.get('/profile/:username', async (req, res) => {
       WHERE p.author_id = ? AND p.status = 'published'
     `, [u.id]);
 
-    res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints });
+    // Gezgin istatistikleri: ziyaret edilen ülke/şehir, aktif plan
+    const [[{ visitedCountries }]] = await db.query(`
+      SELECT COUNT(DISTINCT COALESCE(co.name, p.free_country)) AS visitedCountries
+      FROM posts p
+      LEFT JOIN countries co ON co.id = p.country_id
+      WHERE p.author_id = ? AND p.status = 'published'
+        AND COALESCE(co.name, p.free_country) IS NOT NULL
+    `, [u.id]);
+
+    const [[{ visitedCities }]] = await db.query(`
+      SELECT COUNT(DISTINCT COALESCE(ci.name, p.free_city)) AS visitedCities
+      FROM posts p
+      LEFT JOIN cities ci ON ci.id = p.city_id
+      WHERE p.author_id = ? AND p.status = 'published'
+        AND COALESCE(ci.name, p.free_city) IS NOT NULL
+    `, [u.id]);
+
+    const [[{ activePlans }]] = await db.query(`
+      SELECT COUNT(*) AS activePlans FROM travel_plans
+      WHERE user_id = ? AND (date_to >= CURDATE() OR (date_to IS NULL AND date_from >= CURDATE()))
+    `, [u.id]);
+
+    res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints, visitedCountries, visitedCities, activePlans });
   } catch(e) {
     console.error(e);
     res.status(500).json({ error: 'Profil yüklenemedi.' });
