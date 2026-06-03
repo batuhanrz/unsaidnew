@@ -330,7 +330,7 @@ router.post('/profile/photos/:id/like', authMiddleware, async (req, res) => {
 router.get('/profile/:username', async (req, res) => {
   try {
     const [users] = await db.query(
-      'SELECT id, username, full_name, bio, avatar_url, created_at FROM users WHERE username = ?',
+      'SELECT id, username, full_name, bio, avatar_url, created_at, points FROM users WHERE username = ?',
       [req.params.username]
     );
     if (!users.length) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
@@ -361,44 +361,10 @@ router.get('/profile/:username', async (req, res) => {
       'SELECT COUNT(*) AS followingCount FROM follows WHERE follower_id = ?', [u.id]
     );
 
-    // Puan hesapla
-    const [[{ totalPoints }]] = await db.query(`
-      SELECT COALESCE(
-        COUNT(DISTINCT p.id) * 2 +
-        SUM(sc.sc) * 10 +
-        SUM(lc.lc) * 3 +
-        SUM(cc.cc) * 5, 0
-      ) AS totalPoints
-      FROM posts p
-      LEFT JOIN (SELECT post_id, COUNT(*) AS sc FROM saves GROUP BY post_id) sc ON sc.post_id = p.id
-      LEFT JOIN (SELECT post_id, COUNT(*) AS lc FROM likes GROUP BY post_id) lc ON lc.post_id = p.id
-      LEFT JOIN (SELECT post_id, COUNT(*) AS cc FROM comments WHERE status='approved' GROUP BY post_id) cc ON cc.post_id = p.id
-      WHERE p.author_id = ? AND p.status = 'published'
-    `, [u.id]);
+    // Puan — users tablosundaki points kolonundan al
+    const totalPoints = u.points || 0;
 
-    // Gezgin istatistikleri: ziyaret edilen ülke/şehir, aktif plan
-    const [[{ visitedCountries }]] = await db.query(`
-      SELECT COUNT(DISTINCT COALESCE(co.name, p.free_country)) AS visitedCountries
-      FROM posts p
-      LEFT JOIN countries co ON co.id = p.country_id
-      WHERE p.author_id = ? AND p.status = 'published'
-        AND COALESCE(co.name, p.free_country) IS NOT NULL
-    `, [u.id]);
-
-    const [[{ visitedCities }]] = await db.query(`
-      SELECT COUNT(DISTINCT COALESCE(ci.name, p.free_city)) AS visitedCities
-      FROM posts p
-      LEFT JOIN cities ci ON ci.id = p.city_id
-      WHERE p.author_id = ? AND p.status = 'published'
-        AND COALESCE(ci.name, p.free_city) IS NOT NULL
-    `, [u.id]);
-
-    const [[{ activePlans }]] = await db.query(`
-      SELECT COUNT(*) AS activePlans FROM travel_plans
-      WHERE user_id = ? AND (date_to >= CURDATE() OR (date_to IS NULL AND date_from >= CURDATE()))
-    `, [u.id]);
-
-    res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints, visitedCountries, visitedCities, activePlans });
+    res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints });
   } catch(e) {
     console.error(e);
     res.status(500).json({ error: 'Profil yüklenemedi.' });
