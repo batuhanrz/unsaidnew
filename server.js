@@ -493,7 +493,7 @@ app.get('/api/search', async (req, res) => {
 app.use('/api',         require('./routes_tips'));
 app.use('/api',         require('./routes_push'));
 app.use('/api',         require('./routes_messages'));
-app.use('/api',         require('./routes_match'));
+app.use('/api',         require('./routes/routes_match'));
 
 
 // ─── GİRİŞ LOGLARI (Admin) ──────────────────────
