@@ -401,4 +401,48 @@ router.post('/:id/report', authMiddleware, async (req, res) => {
   res.json({ message: 'Yazı bildirildi. Teşekkürler.' });
 });
 
+// ── Arama (yazı + kullanıcı) ─────────────────────────────
+router.get('/search', async (req, res) => {
+  const q = (req.query.q || '').trim();
+  if (!q || q.length < 2) return res.json({ posts: [], users: [] });
+
+  const like = '%' + q + '%';
+  try {
+    const [posts] = await db.query(`
+      SELECT
+        p.id, p.title, p.slug, p.excerpt, p.cover_image, p.category,
+        p.published_at, p.created_at, p.views,
+        u.username,
+        co.name AS country_name, co.flag_emoji,
+        ci.name AS city_name,
+        COUNT(DISTINCT l.id) AS like_count
+      FROM posts p
+      LEFT JOIN users     u  ON u.id  = p.author_id
+      LEFT JOIN countries co ON co.id = p.country_id
+      LEFT JOIN cities    ci ON ci.id = p.city_id
+      LEFT JOIN likes     l  ON l.post_id = p.id
+      WHERE p.status = 'published'
+        AND (p.title LIKE ? OR p.excerpt LIKE ? OR co.name LIKE ? OR ci.name LIKE ?)
+      GROUP BY p.id
+      ORDER BY p.published_at DESC
+      LIMIT 20
+    `, [like, like, like, like]);
+
+    const [users] = await db.query(`
+      SELECT id, username, full_name, avatar_url, bio, points,
+             (SELECT COUNT(*) FROM posts WHERE author_id = users.id AND status = 'published') AS post_count,
+             (SELECT COUNT(DISTINCT country_id) FROM posts WHERE author_id = users.id AND status = 'published') AS country_count
+      FROM users
+      WHERE is_suspended = 0
+        AND (username LIKE ? OR full_name LIKE ?)
+      ORDER BY points DESC
+      LIMIT 10
+    `, [like, like]);
+
+    res.json({ posts, users });
+  } catch (err) {
+    res.status(500).json({ error: 'Arama başarısız.' });
+  }
+});
+
 module.exports = router;
