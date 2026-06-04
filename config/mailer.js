@@ -150,4 +150,64 @@ async function sendPasswordResetEmail({ toEmail, username, token }) {
   } catch(e) { console.error('Şifre sıfırlama maili gönderilemedi:', e.message); }
 }
 
-module.exports = { sendNewUserAlert, sendNewPostAlert, sendFollowAlert, sendVerificationEmail, sendPasswordResetEmail };
+
+// ── Hoş Geldin Maili ─────────────────────────────────────
+async function sendWelcomeEmail({ toEmail, username }) {
+  if (!process.env.RESEND_API_KEY) return;
+  try {
+    await sendResendMail({
+      to: toEmail,
+      subject: '🌍 Hoş geldin! Artık sen de bir gezginsin — UnsaidAtlas',
+      html: `<!DOCTYPE html><html><head><meta charset="UTF-8"></head>
+<body style="font-family:'DM Sans',sans-serif;background:#faf8f4;padding:40px 20px;margin:0;">
+<div style="max-width:560px;margin:0 auto;background:#faf8f4;border-radius:12px;border:1px solid #e8e2d6;overflow:hidden;">
+  <div style="background:#0f0e0d;padding:20px 32px;display:flex;align-items:center;gap:12px;">
+    <div style="font-family:Georgia,serif;font-size:24px;color:#fff;">Unsaid<span style="color:#c84b2f;font-style:italic;">Atlas</span></div>
+    <div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c84b2f;border-left:1px solid #333;padding-left:12px;">Seyahat Topluluğu</div>
+  </div>
+  <div style="padding:36px 32px;">
+    <div style="margin-bottom:24px;">
+      <div style="font-size:13px;color:#8a8479;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;">Hoş geldin</div>
+      <div style="font-family:Georgia,serif;font-size:26px;color:#0f0e0d;font-weight:400;line-height:1.3;">Artık sen de bir <span style="color:#c84b2f;font-style:italic;">gezginsin.</span></div>
+    </div>
+    <p style="font-size:14px;line-height:1.8;color:#555;margin:0 0 24px;">Merhaba <strong style="color:#0f0e0d;">${username}</strong>, hoş geldin! UnsaidAtlas'a katıldığına gerçekten sevindik. Burada rehber kitaplarında yazılmayan şeyler var — sadece gidenler söyler.</p>
+    <div style="background:#f7f5f0;border-radius:10px;padding:20px 22px;margin-bottom:24px;">
+      <div style="font-size:13px;font-weight:600;color:#0f0e0d;margin-bottom:14px;">Nereden başlayacaksın?</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#c84b2f;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">1</div>
+          <div><div style="font-size:13px;font-weight:500;color:#0f0e0d;">İlk yazını yaz</div><div style="font-size:12px;color:#888;margin-top:2px;">Gittiğin bir yer var mı? Kimsenin söylemediği o şeyi anlat. İlk yazında 10 puan kazanırsın.</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#c84b2f;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">2</div>
+          <div><div style="font-size:13px;font-weight:500;color:#0f0e0d;">Seyahat planı ekle</div><div style="font-size:12px;color:#888;margin-top:2px;">Yakında bir yere gidecek misin? Planını ekle, aynı rotada biri çıkabilir.</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#c84b2f;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">3</div>
+          <div><div style="font-size:13px;font-weight:500;color:#0f0e0d;">Gezginleri keşfet</div><div style="font-size:12px;color:#888;margin-top:2px;">Başkalarının yazılarını oku, beğen, takip et. Her beğeni birinin 2 puan kazanmasını sağlar.</div></div>
+        </div>
+      </div>
+    </div>
+    <div style="background:#fff3f0;border-radius:8px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:12px;">
+      <div style="font-size:22px;">🧳</div>
+      <div><div style="font-size:12px;font-weight:600;color:#c84b2f;">Şu an Yolcu seviyesindesin</div><div style="font-size:12px;color:#7a2a1a;margin-top:2px;">20 puan ile Gezgin, 50 ile Kaşif olursun. İlk yazın yeterli!</div></div>
+    </div>
+    <div style="background:#f0f4ff;border-radius:8px;padding:14px 18px;margin-bottom:24px;display:flex;align-items:flex-start;gap:12px;">
+      <div style="font-size:20px;margin-top:2px;">✨</div>
+      <div><div style="font-size:12px;font-weight:600;color:#1a3a8a;">Profilin senin dijital seyahat kimliğin</div><div style="font-size:12px;color:#2a4090;margin-top:2px;line-height:1.6;">Fotoğraf ekle, bio yaz, yazılar paylaş — profilin ne kadar doluysa o kadar dikkat çeker. Gezginler seni takip eder, seyahat planın için ortak bulursun.</div></div>
+    </div>
+    <a href="https://unsaidatlas.com" style="display:block;background:#c84b2f;color:#fff;text-decoration:none;border-radius:8px;padding:16px 24px;text-align:center;margin-bottom:28px;">
+      <div style="font-size:15px;font-weight:600;margin-bottom:2px;">Topluluğa Katıl →</div>
+      <div style="font-size:12px;opacity:.85;">unsaidatlas.com</div>
+    </a>
+    <div style="border-top:1px solid #e8e2d6;padding-top:16px;">
+      <p style="font-size:12px;color:#aaa;margin:0;line-height:1.7;text-align:center;">Yalnız seyahat etme. Aynı rotada yabancılar değil, arkadaşlar var.<br>© UnsaidAtlas · unsaidatlas.com</p>
+    </div>
+  </div>
+</div>
+</body></html>`
+    });
+  } catch(e) { console.error('Hoş geldin maili gönderilemedi:', e.message); }
+}
+
+module.exports = { sendNewUserAlert, sendNewPostAlert, sendFollowAlert, sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail };

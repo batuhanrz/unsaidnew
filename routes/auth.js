@@ -4,7 +4,7 @@ const jwt      = require('jsonwebtoken');
 const crypto   = require('crypto');
 const db       = require('../config/db');
 const { authMiddleware } = require('../middleware/auth');
-const { sendNewUserAlert, sendVerificationEmail, sendPasswordResetEmail } = require('../config/mailer');
+const { sendNewUserAlert, sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail } = require('../config/mailer');
 
 function sanitize(str) {
   if (!str) return '';
@@ -96,7 +96,7 @@ router.get('/verify', async (req, res) => {
   if (!token) return res.status(400).json({ error: 'Token gerekli.' });
   try {
     const [users] = await db.query(
-      'SELECT id, username, role FROM users WHERE verification_token = ? AND email_verified = 0', [token]
+      'SELECT id, username, role, email FROM users WHERE verification_token = ? AND email_verified = 0', [token]
     );
     if (!users.length) return res.status(400).json({ error: 'Geçersiz veya kullanılmış token.' });
     const user = users[0];
@@ -108,6 +108,7 @@ router.get('/verify', async (req, res) => {
     const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || null;
     const ua = req.headers['user-agent'] || null;
     db.query('INSERT INTO login_logs (user_id, ip, user_agent, source) VALUES (?,?,?,?)', [user.id, ip, ua, 'email_verify']).catch(()=>{});
+    sendWelcomeEmail({ toEmail: user.email, username: user.username }).catch(() => {});
     res.json({ message: 'Email doğrulandı!', token: jwtToken, user: { id: user.id, username: user.username, role: user.role } });
   } catch(err) {
     res.status(500).json({ error: 'Doğrulama sırasında hata oluştu.' });
