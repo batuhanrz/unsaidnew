@@ -364,11 +364,7 @@ router.get('/profile/:username', async (req, res) => {
     // Puan — users tablosundaki points kolonundan al
     const totalPoints = u.points || 0;
 
-    // Gezilen ülke ve şehir sayısı
-    const visitedCountries = new Set(posts.filter(p => p.country_name).map(p => p.country_name)).size;
-    const visitedCities    = new Set(posts.filter(p => p.city_name).map(p => p.city_name)).size;
-
-    res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints, visitedCountries, visitedCities });
+    res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints });
   } catch(e) {
     console.error(e);
     res.status(500).json({ error: 'Profil yüklenemedi.' });
@@ -653,6 +649,83 @@ router.get('/users/:username/following', async (req, res) => {
     `, [user[0].id]);
     res.json(following);
   } catch(e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── BUCKET LIST ──────────────────────────────────────────
+
+// Ekle / Çıkar (toggle)
+router.post('/bucket-list', authMiddleware, async (req, res) => {
+  const { country_name, city_name, flag_emoji } = req.body;
+  if (!country_name) return res.status(400).json({ error: 'Ülke zorunlu.' });
+  try {
+    const [existing] = await db.query(
+      'SELECT id FROM bucket_list WHERE user_id = ? AND country_name = ? AND (city_name <=> ?)',
+      [req.user.id, country_name, city_name || null]
+    );
+    if (existing.length) {
+      await db.query('DELETE FROM bucket_list WHERE id = ?', [existing[0].id]);
+      return res.json({ added: false, message: 'Listeden çıkarıldı.' });
+    }
+    await db.query(
+      'INSERT INTO bucket_list (user_id, country_name, city_name, flag_emoji) VALUES (?,?,?,?)',
+      [req.user.id, country_name, city_name || null, flag_emoji || null]
+    );
+    res.json({ added: true, message: 'Listeye eklendi!' });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Listemi getir
+router.get('/bucket-list', authMiddleware, async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      'SELECT * FROM bucket_list WHERE user_id = ? ORDER BY created_at DESC',
+      [req.user.id]
+    );
+    res.json(rows);
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Başka kullanıcının listesi (profil sayfası için)
+router.get('/bucket-list/:username', async (req, res) => {
+  try {
+    const [[u]] = await db.query('SELECT id FROM users WHERE username = ?', [req.params.username]);
+    if (!u) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    const [rows] = await db.query(
+      'SELECT * FROM bucket_list WHERE user_id = ? ORDER BY created_at DESC',
+      [u.id]
+    );
+    res.json(rows);
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Durum sorgula (buton aktif mi?)
+router.get('/bucket-list/check', authMiddleware, async (req, res) => {
+  const { country_name, city_name } = req.query;
+  try {
+    const [rows] = await db.query(
+      'SELECT id FROM bucket_list WHERE user_id = ? AND country_name = ? AND (city_name <=> ?)',
+      [req.user.id, country_name, city_name || null]
+    );
+    res.json({ inList: rows.length > 0 });
+  } catch(e) {
+    res.json({ inList: false });
+  }
+});
+
+// Sil
+router.delete('/bucket-list/:id', authMiddleware, async (req, res) => {
+  try {
+    await db.query('DELETE FROM bucket_list WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
+    res.json({ message: 'Silindi.' });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
 module.exports = router;

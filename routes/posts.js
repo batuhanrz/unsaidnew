@@ -388,6 +388,32 @@ router.put('/:id/status', authMiddleware, adminOnly, async (req, res) => {
   }
 
   res.json({ message: 'Yazı durumu güncellendi.' });
+
+  // Yayınlandıysa bucket list sahiplerine bildirim gönder
+  if (status === 'published') {
+    try {
+      const [[pub]] = await db.query(
+        'SELECT p.id, p.title, p.slug, p.author_id, p.free_country, p.free_city, u.username, u.full_name FROM posts p JOIN users u ON u.id = p.author_id WHERE p.id = ?',
+        [req.params.id]
+      );
+      if (pub && pub.free_country) {
+        const authorName = pub.full_name || pub.username;
+        const dest = pub.free_city ? `${pub.free_country} · ${pub.free_city}` : pub.free_country;
+        const msg  = `${authorName}, gitmek istediğin ${dest} hakkında yeni bir yazı yazdı! ✈️`;
+        const [bucketUsers] = await db.query(
+          `SELECT DISTINCT user_id FROM bucket_list
+           WHERE country_name = ? AND user_id != ?`,
+          [pub.free_country, pub.author_id]
+        );
+        for (const bu of bucketUsers) {
+          await db.query(
+            'INSERT INTO notifications (user_id, from_user_id, type, post_id, message) VALUES (?,?,?,?,?)',
+            [bu.user_id, pub.author_id, 'bucket_post', pub.id, msg]
+          ).catch(() => {});
+        }
+      }
+    } catch(e) { /* sessizce geç */ }
+  }
 });
 
 // ── Yazı sil (admin) ─────────────────────────────────────

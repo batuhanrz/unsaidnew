@@ -52,6 +52,24 @@ router.post('/travel-plans', authMiddleware, async (req, res) => {
     } catch(e) { /* bildirim hatası sessizce geç */ }
 
     res.status(201).json({ id: result.insertId, message: 'Plan eklendi!' });
+
+    // Bucket list sahiplerine bildirim gönder
+    try {
+      const [[me]] = await db.query('SELECT username, full_name FROM users WHERE id = ?', [req.user.id]);
+      const myName = me ? (me.full_name || me.username) : 'Biri';
+      const dest   = city_name ? `${country_name} · ${city_name}` : country_name;
+      const msg    = `${myName}, gitmek istediğin ${dest} için seyahat planı oluşturdu! 🗺️`;
+      const [bucketUsers] = await db.query(
+        'SELECT DISTINCT user_id FROM bucket_list WHERE country_name = ? AND user_id != ?',
+        [country_name, req.user.id]
+      );
+      for (const bu of bucketUsers) {
+        await db.query(
+          'INSERT INTO notifications (user_id, from_user_id, type, message) VALUES (?,?,?,?)',
+          [bu.user_id, req.user.id, 'bucket_plan', msg]
+        ).catch(() => {});
+      }
+    } catch(e) { /* sessizce geç */ }
   } catch(e) {
     res.status(500).json({ error: 'Plan eklenemedi: ' + e.message });
   }
