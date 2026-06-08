@@ -728,6 +728,72 @@ router.delete('/bucket-list/:id', authMiddleware, async (req, res) => {
   }
 });
 
+// ── TAKİP EDİLENLERİN AKTİVİTE FEED'İ ──────────────────
+router.get('/feed', authMiddleware, async (req, res) => {
+  try {
+    const [following] = await db.query(
+      'SELECT following_id FROM follows WHERE follower_id = ?',
+      [req.user.id]
+    );
+    if (!following.length) return res.json([]);
+
+    const ids = following.map(f => f.following_id);
+    const placeholders = ids.map(() => '?').join(',');
+
+    // Yazılar
+    const [posts] = await db.query(`
+      SELECT 'post' AS type, p.id, p.title, p.slug, p.cover_image,
+             p.published_at AS created_at, p.excerpt,
+             u.id AS user_id, u.username, u.full_name, u.avatar_url,
+             co.name AS country_name, co.flag_emoji
+      FROM posts p
+      JOIN users u ON u.id = p.author_id
+      LEFT JOIN countries co ON co.id = p.country_id
+      WHERE p.author_id IN (${placeholders}) AND p.status = 'published'
+      ORDER BY p.published_at DESC
+      LIMIT 20
+    `, ids);
+
+    // Fotoğraflar
+    const [photos] = await db.query(`
+      SELECT 'photo' AS type, ph.id, NULL AS title, NULL AS slug,
+             ph.photo_url AS cover_image, ph.created_at,
+             ph.caption AS excerpt,
+             u.id AS user_id, u.username, u.full_name, u.avatar_url,
+             NULL AS country_name, NULL AS flag_emoji
+      FROM user_photos ph
+      JOIN users u ON u.id = ph.user_id
+      WHERE ph.user_id IN (${placeholders})
+      ORDER BY ph.created_at DESC
+      LIMIT 20
+    `, ids);
+
+    // Seyahat planları
+    const [plans] = await db.query(`
+      SELECT 'plan' AS type, tp.id, tp.country_name AS title, NULL AS slug,
+             NULL AS cover_image, tp.created_at,
+             tp.city_name AS excerpt,
+             u.id AS user_id, u.username, u.full_name, u.avatar_url,
+             tp.country_name, NULL AS flag_emoji
+      FROM travel_plans tp
+      JOIN users u ON u.id = tp.user_id
+      WHERE tp.user_id IN (${placeholders})
+      ORDER BY tp.created_at DESC
+      LIMIT 20
+    `, ids);
+
+    // Hepsini birleştir ve tarihe göre sırala
+    const feed = [...posts, ...photos, ...plans]
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .slice(0, 30);
+
+    res.json(feed);
+  } catch(e) {
+    console.error(e);
+    res.status(500).json({ error: 'Feed yüklenemedi.' });
+  }
+});
+
 module.exports = router;
 
 // ── BİLDİRİMLER ──────────────────────────────────────────
