@@ -364,7 +364,11 @@ router.get('/profile/:username', async (req, res) => {
     // Puan — users tablosundaki points kolonundan al
     const totalPoints = u.points || 0;
 
-    res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints });
+    // Gezilen ülke ve şehir sayısı
+    const visitedCountries = new Set(posts.filter(p => p.country_name).map(p => p.country_name)).size;
+    const visitedCities    = new Set(posts.filter(p => p.city_name).map(p => p.city_name)).size;
+
+    res.json({ ...u, posts, likeCount, followerCount, followingCount, totalPoints, visitedCountries, visitedCities });
   } catch(e) {
     console.error(e);
     res.status(500).json({ error: 'Profil yüklenemedi.' });
