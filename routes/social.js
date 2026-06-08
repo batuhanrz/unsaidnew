@@ -757,8 +757,8 @@ router.get('/feed', authMiddleware, async (req, res) => {
     // Fotoğraflar
     const [photos] = await db.query(`
       SELECT 'photo' AS type, ph.id, NULL AS title, NULL AS slug,
-             ph.photo_url AS cover_image, ph.created_at,
-             ph.caption AS excerpt,
+             ph.url AS cover_image, ph.created_at,
+             NULL AS excerpt,
              u.id AS user_id, u.username, u.full_name, u.avatar_url,
              NULL AS country_name, NULL AS flag_emoji
       FROM user_photos ph
