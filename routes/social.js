@@ -745,11 +745,15 @@ router.get('/feed', authMiddleware, async (req, res) => {
       SELECT 'post' AS type, p.id, p.title, p.slug, p.cover_image,
              p.published_at AS created_at, p.excerpt,
              u.id AS user_id, u.username, u.full_name, u.avatar_url,
-             co.name AS country_name, co.flag_emoji
+             co.name AS country_name, co.flag_emoji,
+             COUNT(DISTINCT l.id) AS like_count,
+             p.views
       FROM posts p
       JOIN users u ON u.id = p.author_id
       LEFT JOIN countries co ON co.id = p.country_id
+      LEFT JOIN likes l ON l.post_id = p.id
       WHERE p.author_id IN (${placeholders}) AND p.status = 'published'
+      GROUP BY p.id
       ORDER BY p.published_at DESC
       LIMIT 20
     `, ids);
