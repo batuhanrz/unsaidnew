@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { authMiddleware } = require('./middleware/auth');
-const db = require('../config/db');
+const db = require('./config/db');
 const https = require('https');
 
 // ── SYSTEM PROMPTS ────────────────────────────────────────
