@@ -798,6 +798,51 @@ router.get('/feed', authMiddleware, async (req, res) => {
   }
 });
 
+// ── SEYAHAT DNA'SI ───────────────────────────────────────
+router.get('/travel-dna/:username', async (req, res) => {
+  try {
+    const [[u]] = await db.query('SELECT id FROM users WHERE username = ?', [req.params.username]);
+    if (!u) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+
+    // Kategori dağılımı
+    const [cats] = await db.query(`
+      SELECT category, COUNT(*) AS cnt
+      FROM posts WHERE author_id = ? AND status = 'published'
+      GROUP BY category ORDER BY cnt DESC
+    `, [u.id]);
+
+    // Fotoğraf sayısı
+    const [[photoRow]] = await db.query('SELECT COUNT(*) AS cnt FROM user_photos WHERE user_id = ?', [u.id]);
+
+    // Plan sayısı
+    const [[planRow]] = await db.query('SELECT COUNT(*) AS cnt FROM travel_plans WHERE user_id = ?', [u.id]);
+
+    // Toplam yazı
+    const totalPosts = cats.reduce((s, c) => s + c.cnt, 0);
+    const topCat     = cats[0]?.category || null;
+    const photos     = photoRow.cnt || 0;
+    const plans      = planRow.cnt  || 0;
+
+    // DNA tipi belirle
+    let dna = null;
+
+    if (topCat === 'yemek')                             dna = { key: 'gastronot',  label: 'Gastronot',          emoji: '🍜', desc: 'Gittiğin yerleri damak zevkinle keşfediyorsun.' };
+    else if (topCat === 'doga')                         dna = { key: 'doga',       label: 'Doğa Kaşifi',        emoji: '🌿', desc: 'Şehir gürültüsünden uzak, doğanın sesini arıyorsun.' };
+    else if (topCat === 'gece-hayati')                  dna = { key: 'gece',       label: 'Gece Hayatı Uzmanı', emoji: '🌙', desc: 'Şehirlerin gece ruhunu en iyi sen biliyorsun.' };
+    else if (topCat === 'gizli-yer')                    dna = { key: 'kesif',      label: 'Gizli Köşe Avcısı',  emoji: '🗝️', desc: 'Turistlerin uğramadığı yerleri buluyorsun.' };
+    else if (topCat === 'kultur' || topCat === 'tarih') dna = { key: 'kultur',     label: 'Kültür Gezgini',     emoji: '🏛️', desc: 'Her şehrin tarihini ve ruhunu anlıyorsun.' };
+    else if (topCat === 'konaklama')                    dna = { key: 'konfor',     label: 'Konfor Uzmanı',      emoji: '🏨', desc: 'Nerede kalınacağını en iyi sen biliyorsun.' };
+    else if (topCat === 'ulasim')                       dna = { key: 'gezgin',     label: 'Planlı Gezgin',      emoji: '🚆', desc: 'Ulaşım ve lojistikte uzmansın.' };
+    else if (photos >= 5 && photos > totalPosts)        dna = { key: 'gorsel',     label: 'Görsel Anlatıcı',    emoji: '📸', desc: 'Seyahatini fotoğraflarla anlatıyorsun.' };
+    else if (plans >= 3)                                dna = { key: 'planlayici', label: 'Seri Planlayıcı',    emoji: '🗺️', desc: 'Her zaman bir sonraki seyahatin planında.' };
+    else if (totalPosts >= 5)                           dna = { key: 'yazar',      label: 'Seyahat Yazarı',     emoji: '✍️', desc: 'Deneyimlerini yazıya dökmek senin tutkun.' };
+
+    res.json({ dna, stats: { totalPosts, photos, plans, topCat } });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 module.exports = router;
 
 // ── BİLDİRİMLER ──────────────────────────────────────────
